@@ -1,0 +1,278 @@
+---
+title: "Counter and Timer Functions — G.js API Reference"
+sidebarTitle: "Counters"
+description: "API reference for G.js counter, float_counter, and timer functions, plus the Counter and FloatCounter interface methods for arithmetic and comparison."
+---
+
+Counters are G.js's primary abstraction over GD's item system. They wrap a numeric item ID and expose a chainable API for arithmetic, conditional branching, and display. `float_counter` extends the integer counter with floating-point support, and `timer` creates a time-based counter driven by the level clock.
+
+For a higher-level guide see [Counters and Conditions](/guides/counters-and-conditions).
+
+---
+
+## counter
+
+Creates a new counter backed by a GD item ID. By default a fresh item ID is allocated automatically.
+
+```js
+import { counter } from 'geometry-dash-gjs';
+
+const c = counter();          // starts at 0
+const c2 = counter(10);       // starts at 10
+const c3 = counter(0, false, true); // persistent across attempts
+```
+
+<ParamField path="num" type="any" default="0">
+  Initial value. Can be a number or boolean.
+</ParamField>
+
+<ParamField path="use_id" type="boolean" default="false">
+  When `true`, treats `num` as an existing item ID rather than an initial value.
+</ParamField>
+
+<ParamField path="persistent" type="boolean" default="false">
+  Keeps the counter value across attempts.
+</ParamField>
+
+<ParamField path="is_timer" type="boolean" default="false">
+  Creates the counter as a timer item.
+</ParamField>
+
+<ParamField path="bits" type="number">
+  Number of bits to use for the counter. Affects maximum storable value.
+</ParamField>
+
+**Returns** `Counter`.
+
+---
+
+## float\_counter
+
+Version of `counter` that supports floating-point values. Adds `round()`, `floor()`, and `ceil()` methods on top of the standard `Counter` interface.
+
+```js
+import { float_counter } from 'geometry-dash-gjs';
+
+const f = float_counter(3.14);
+f.add(1.5);
+f.round(); // rounds to nearest integer
+```
+
+<ParamField path="val" type="number" default="0">
+  Initial floating-point value.
+</ParamField>
+
+<ParamField path="use_id" type="boolean" default="false">
+  When `true`, treats `val` as an existing item ID.
+</ParamField>
+
+<ParamField path="persistent" type="boolean" default="false">
+  Keeps the value across attempts.
+</ParamField>
+
+**Returns** `FloatCounter`.
+
+---
+
+## timer
+
+Creates a time-based counter that counts up (or down) in real seconds using GD's timer system. The returned `Counter` also exposes `start()`, `stop()`, `set_start()`, and `set_end()` methods.
+
+```js
+import { timer, group } from 'geometry-dash-gjs';
+
+// Count from 0 to 30 seconds, then call group(5)
+const t = timer(0, 30, group(5));
+t.start();
+
+// Countdown from 60 to 0 seconds
+const countdown = timer(60, 0, group(10), true);
+countdown.start();
+```
+
+<ParamField path="start_seconds" type="number" required>
+  Initial time value in seconds.
+</ParamField>
+
+<ParamField path="end_seconds" type="number" default="0">
+  Time value at which the timer fires the target group.
+</ParamField>
+
+<ParamField path="target_id" type="$group" default="group(0)">
+  Group to call when the timer reaches `end_seconds`.
+</ParamField>
+
+<ParamField path="backwards" type="boolean" default="false">
+  Count downward instead of upward.
+</ParamField>
+
+<ParamField path="seconds_only" type="boolean" default="false">
+  Only count full seconds (no sub-second precision).
+</ParamField>
+
+<ParamField path="stop" type="boolean" default="true">
+  Stop the timer automatically when it reaches `end_seconds`.
+</ParamField>
+
+<ParamField path="time_mod" type="number" default="1">
+  Multiply the timer's speed by this value. Cannot be used when `backwards` is `true`.
+</ParamField>
+
+<ParamField path="ignore_timewarp" type="boolean" default="false">
+  Ignore the level's timewarp trigger when ticking.
+</ParamField>
+
+<ParamField path="no_override" type="boolean" default="false">
+  Prevent another timer from overriding this one.
+</ParamField>
+
+**Returns** `Counter`.
+
+---
+
+## Counter Interface
+
+Every counter returned by `counter()`, `float_counter()`, or `timer()` implements the following interface.
+
+### Properties
+
+<ResponseField name="item" type="any">
+  The underlying GD item ID. Pass this to `item_edit`, `item_comp`, or `count` when you need raw item access.
+</ResponseField>
+
+<ResponseField name="type" type="number">
+  Item type constant. `1` = `ITEM`, `2` = `TIMER`.
+</ResponseField>
+
+<ResponseField name="bits" type="number | undefined">
+  Bit width of the counter, or `undefined` if unset.
+</ResponseField>
+
+### Arithmetic Methods
+
+Each arithmetic method returns the counter itself to allow chaining. The `amount` argument can be a plain number or another `Counter`.
+
+<ResponseField name="add(amount)" type="Counter">
+  Adds `amount` to the counter.
+</ResponseField>
+
+<ResponseField name="subtract(amount)" type="Counter">
+  Subtracts `amount` from the counter.
+</ResponseField>
+
+<ResponseField name="multiply(amount)" type="Counter">
+  Multiplies the counter by `amount`.
+</ResponseField>
+
+<ResponseField name="divide(amount)" type="Counter">
+  Divides the counter by `amount`.
+</ResponseField>
+
+<ResponseField name="set(amount)" type="Counter">
+  Sets the counter to `amount`.
+</ResponseField>
+
+<ResponseField name="mod(b)" type="Counter">
+  Sets the counter to `counter % b`.
+</ResponseField>
+
+<ResponseField name="abs()" type="Counter">
+  Takes the absolute value of the counter.
+</ResponseField>
+
+<ResponseField name="neg()" type="Counter">
+  Negates the counter.
+</ResponseField>
+
+<ResponseField name="reset()" type="Counter">
+  Resets the counter to zero.
+</ResponseField>
+
+### Copy / Transfer Methods
+
+<ResponseField name="add_to(item)" type="Counter">
+  Adds this counter's value to another counter.
+</ResponseField>
+
+<ResponseField name="copy_to(item)" type="Counter">
+  Copies this counter's value to another counter.
+</ResponseField>
+
+<ResponseField name="subtract_from(b)" type="Counter">
+  Subtracts this counter's value from counter `b`.
+</ResponseField>
+
+<ResponseField name="clone()" type="Counter">
+  Creates a new counter with the same current value.
+</ResponseField>
+
+### Conditional & Conversion Methods
+
+<ResponseField name="if_is(comparison, other, trig_func)" type="void">
+  Calls `trig_func` when the condition `counter [comparison] other` is true. Use the `EQUAL_TO`, `LARGER_THAN`, or `SMALLER_THAN` constants for `comparison`.
+</ResponseField>
+
+<ResponseField name="to_const(range, cb)" type="void">
+  Iterates over `range` and calls `cb(val)` for each value that matches the counter. Useful for runtime branching on counter values.
+</ResponseField>
+
+<ResponseField name="to_obj()" type="GJsObject">
+  Converts the counter to a raw `GJsObject` for use in object dictionaries.
+</ResponseField>
+
+<ResponseField name="display(x, y)" type="void">
+  Places an item-display trigger at position `(x, y)` that shows this counter's value on screen.
+</ResponseField>
+
+### Code Example
+
+```js
+import { counter, EQUAL_TO, trigger_function } from 'geometry-dash-gjs';
+
+const score = counter(0);
+
+// Increment on each call
+score.add(1);
+
+// Conditional branch when score reaches 10
+score.if_is(EQUAL_TO, 10, trigger_function(() => {
+  // winner!
+}));
+
+// Chain arithmetic
+score.multiply(2).subtract(3);
+
+// Display at position (100, 200)
+score.display(100, 200);
+```
+
+---
+
+## FloatCounter Additional Methods
+
+`FloatCounter` extends `Counter` with three rounding helpers, each of which returns the `FloatCounter` for chaining.
+
+<ResponseField name="round()" type="FloatCounter">
+  Rounds the value to the nearest integer.
+</ResponseField>
+
+<ResponseField name="floor()" type="FloatCounter">
+  Floors the value to the nearest integer below.
+</ResponseField>
+
+<ResponseField name="ceil()" type="FloatCounter">
+  Ceils the value to the nearest integer above. (Exposed via the core `FloatCounter` interface.)
+</ResponseField>
+
+```js
+import { float_counter } from 'geometry-dash-gjs';
+
+const f = float_counter(7.9);
+f.floor(); // 7
+f.ceil();  // 8
+f.round(); // 8
+```
+
+<Note>
+  `ceil()` is defined in the `FloatCounter` TypeScript interface (`core.d.ts`) but the declaration file lists it alongside `floor()` as a method returning `FloatCounter`. Treat it as equivalent to `floor()` for upward rounding.
+</Note>

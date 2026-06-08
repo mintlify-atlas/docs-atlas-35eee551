@@ -1,0 +1,335 @@
+---
+title: "$color — Color Channel Type Reference"
+sidebarTitle: "$color"
+description: "Complete method reference for the G.js $color class: set, copy, pulse, and pulse_hsv for controlling Geometry Dash color channels."
+---
+
+Color channels are the way Geometry Dash controls the color of objects and the environment at runtime. Every channel has a numeric ID, and triggers written to that channel affect all objects using it. G.js wraps each channel in a `$color` instance that exposes every color-related trigger as a method, so you can drive dynamic lighting, flashing effects, and timed fades with plain JavaScript — no raw trigger dictionaries required.
+
+For a conceptual overview see [Groups, Colors & Blocks](/concepts/groups-colors-blocks).
+
+---
+
+## Creating Colors
+
+### `color(id)`
+
+Creates a `$color` instance from a **known** color channel ID. G.js marks this ID as in-use so it will not be returned by `unknown_c()`.
+
+```js
+const my_color = color(5);
+my_color.set([255, 100, 0], 0.5);
+```
+
+<ParamField path="id" type="number" required>
+  The GD color channel ID.
+</ParamField>
+
+**Returns** `$color`
+
+---
+
+### `unknown_c()`
+
+Allocates and returns the **next free** color channel ID. Use this when you need a channel but do not care about its exact number.
+
+```js
+const flash_color = unknown_c();
+```
+
+**Returns** `$color`
+
+---
+
+### `new $color(a, specific?)`
+
+The underlying class constructor. Prefer `color()` and `unknown_c()` in everyday code; use the constructor when you need explicit control over ID allocation.
+
+<ParamField path="a" type="number" required>
+  The color channel ID value.
+</ParamField>
+<ParamField path="specific" type="boolean" default="true">
+  When `true` (the default), marks this ID as unavailable for future
+  `unknown_c()` allocations.
+</ParamField>
+
+`$color` is also a named TypeScript export for use in type annotations:
+
+```ts
+import { $color } from '@g-js-api/g.js/safe';
+
+function fadeToBlack(c: $color, duration: number) {
+  c.set([0, 0, 0], duration);
+}
+```
+
+---
+
+## Pre-defined Color Constants
+
+G.js exposes named constants for the special built-in GD color channels. Import them from `@g-js-api/g.js/safe` in safe mode; they are available globally otherwise.
+
+| Constant | Channel |
+|---|---|
+| `BG` | Background |
+| `GROUND` | Ground (layer 1) |
+| `GROUND2` | Ground (layer 2) |
+| `LINE` | Ground line |
+| `_3DLINE` | 3D line |
+| `OBJECT` | Default object color |
+| `MIDDLEGROUND` | Middleground layer 1 |
+| `MIDDLEGROUND_2` | Middleground layer 2 |
+| `BLACK` | Pure black channel |
+| `WHITE` | Pure white channel |
+| `LIGHTER` | Lighter color channel |
+
+```js
+BG.set([20, 20, 60], 1);       // dark blue background
+GROUND.set([10, 10, 40], 1);   // matching ground
+```
+
+---
+
+## Methods
+
+### `set(c, duration?, blending?)`
+
+Creates a **Color trigger** that sets the channel to an RGB value.
+
+<ParamField path="c" type="number[]" required>
+  Target RGB color as a three-element array, e.g. `[255, 128, 0]`. Use the `rgb()` helper for a named alternative.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Seconds over which the color transitions to `c`.
+</ParamField>
+<ParamField path="blending" type="boolean" default="false">
+  When `true`, enables additive blending on the color channel.
+</ParamField>
+
+```js
+// Instant red
+BG.set([255, 0, 0]);
+
+// Slow fade to sky blue
+BG.set(rgb(100, 180, 255), 2);
+```
+
+---
+
+### `copy(c, duration?, hvs?, blending?, opacity?, copy_opacity?)`
+
+Creates a **Copy Color trigger** that mirrors another channel, optionally with an HSV transform applied on top.
+
+<ParamField path="c" type="$color" required>
+  The source color channel to copy from.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Transition duration in seconds.
+</ParamField>
+<ParamField path="hvs" type="string" default='"0a1a1a0a0"'>
+  HSV modifier string. Use the `hsv()` helper to generate this value cleanly.
+</ParamField>
+<ParamField path="blending" type="boolean" default="false">
+  Enable additive blending on the destination channel.
+</ParamField>
+<ParamField path="opacity" type="number" default="1">
+  Opacity of the copied color (0–1).
+</ParamField>
+<ParamField path="copy_opacity" type="boolean" default="false">
+  When `true`, also copies the source channel's opacity value.
+</ParamField>
+
+```js
+const target = color(10);
+target.copy(BG, 0.5, hsv(30, 1, 1));
+```
+
+---
+
+### `pulse(c, fade_in?, hold?, fade_out?, exclusive?)`
+
+Creates a **Pulse trigger** that temporarily overlays an RGB color onto the channel.
+
+<ParamField path="c" type="number[]" required>
+  RGB color to pulse, e.g. `[255, 200, 100]`.
+</ParamField>
+<ParamField path="fade_in" type="number" default="0">
+  Seconds to blend in the pulse color.
+</ParamField>
+<ParamField path="hold" type="number" default="0">
+  Seconds to hold the pulse color at full strength.
+</ParamField>
+<ParamField path="fade_out" type="number" default="0">
+  Seconds to fade back to the original color.
+</ParamField>
+<ParamField path="exclusive" type="boolean" default="false">
+  When `true`, this pulse takes priority over other simultaneous pulses on the same channel.
+</ParamField>
+
+```js
+const col = unknown_c();
+col.pulse([255, 200, 100], 0, 0.5, 0.3);
+```
+
+---
+
+### `pulse_hsv(h, s, b, s_checked?, b_checked?, fade_in?, hold?, fade_out?, exclusive?)`
+
+Creates a **Pulse trigger** using HSV values rather than RGB.
+
+<ParamField path="h" type="number" required>
+  Hue offset (-180 to 180).
+</ParamField>
+<ParamField path="s" type="number" required>
+  Saturation value.
+</ParamField>
+<ParamField path="b" type="number" required>
+  Brightness value.
+</ParamField>
+<ParamField path="s_checked" type="boolean" default="false">
+  When `true`, saturation is treated as an absolute value rather than an offset.
+</ParamField>
+<ParamField path="b_checked" type="boolean" default="false">
+  When `true`, brightness is treated as an absolute value rather than an offset.
+</ParamField>
+<ParamField path="fade_in" type="number" default="0">
+  Fade-in time in seconds.
+</ParamField>
+<ParamField path="hold" type="number" default="0">
+  Hold time in seconds.
+</ParamField>
+<ParamField path="fade_out" type="number" default="0">
+  Fade-out time in seconds.
+</ParamField>
+<ParamField path="exclusive" type="boolean" default="false">
+  Prioritize over simultaneous pulses on the same channel.
+</ParamField>
+
+```js
+BG.pulse_hsv(180, 1, 1, false, false, 0.1, 0.2, 0.3);
+```
+
+---
+
+## Helper Functions
+
+### `hsv(hue, sat, bright, sat_checked?, bright_checked?)`
+
+Generates an HSV modifier string for use in `copy()`. The string is formatted the way GD expects it internally.
+
+<ParamField path="hue" type="number" required>
+  Hue offset (-180 to 180).
+</ParamField>
+<ParamField path="sat" type="number" required>
+  Saturation value.
+</ParamField>
+<ParamField path="bright" type="number" required>
+  Brightness value.
+</ParamField>
+<ParamField path="sat_checked" type="boolean" default="false">
+  Use saturation as absolute value.
+</ParamField>
+<ParamField path="bright_checked" type="boolean" default="false">
+  Use brightness as absolute value.
+</ParamField>
+
+**Returns** `string`
+
+```js
+const my_hsv = hsv(30, 1.2, 0.9);
+target.copy(BG, 0.5, my_hsv);
+```
+
+---
+
+### `rgb(r, g, b)`
+
+Creates an RGB array. Equivalent to writing `[r, g, b]` but reads more expressively.
+
+<ParamField path="r" type="number" required>Red component (0–255).</ParamField>
+<ParamField path="g" type="number" required>Green component (0–255).</ParamField>
+<ParamField path="b" type="number" required>Blue component (0–255).</ParamField>
+
+**Returns** `number[]`
+
+---
+
+### `rgba(r, g, b, a)`
+
+Creates an RGBA array including an alpha component.
+
+<ParamField path="r" type="number" required>Red component (0–255).</ParamField>
+<ParamField path="g" type="number" required>Green component (0–255).</ParamField>
+<ParamField path="b" type="number" required>Blue component (0–255).</ParamField>
+<ParamField path="a" type="number" required>Alpha component (0–1).</ParamField>
+
+**Returns** `number[]`
+
+---
+
+### `color_trigger(channel, r, g, b, duration?, opacity?, blending?)`
+
+A standalone function that creates a **Color trigger** without needing a `$color` instance. Useful when you have a raw channel ID or want a one-liner.
+
+<ParamField path="channel" type="$color | number" required>
+  The color channel to target.
+</ParamField>
+<ParamField path="r" type="number" required>Red value (0–255).</ParamField>
+<ParamField path="g" type="number" required>Green value (0–255).</ParamField>
+<ParamField path="b" type="number" required>Blue value (0–255).</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Transition duration in seconds.
+</ParamField>
+<ParamField path="opacity" type="number" default="1">
+  Channel opacity (0–1).
+</ParamField>
+<ParamField path="blending" type="boolean" default="false">
+  Enable additive blending.
+</ParamField>
+
+```js
+color_trigger(BG, 255, 0, 0, 1);
+```
+
+---
+
+## Code examples
+
+<CodeGroup>
+
+```js Set background to red
+BG.set([255, 0, 0], 0.5);
+```
+
+```js Pulse a color channel
+const col = unknown_c();
+col.pulse([255, 200, 100], 0, 0.5, 0.3);
+```
+
+```js Copy another channel with HSV shift
+const target = color(10);
+target.copy(BG, 0.5, hsv(30, 1, 1));
+```
+
+```js Timed environment color sequence
+BG.set(rgb(10, 10, 30), 0);      // start: dark night
+wait(5);
+BG.set(rgb(255, 180, 80), 3);    // sunrise
+GROUND.set(rgb(50, 200, 50), 3);
+wait(3);
+BG.set(rgb(100, 180, 255), 2);   // daytime
+```
+
+</CodeGroup>
+
+<Note>
+  Color channel IDs in GD are limited. If you need many dynamic colors, use
+  `unknown_c()` to allocate them automatically and avoid accidentally reusing
+  channels that are already assigned to level geometry.
+</Note>
+
+<Warning>
+  Modifying `BG`, `GROUND`, or other environment channels mid-level will affect
+  the entire scene immediately. Always test timing and duration values in-game
+  to make sure transitions look correct.
+</Warning>

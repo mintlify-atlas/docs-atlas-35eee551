@@ -1,0 +1,305 @@
+---
+title: "Export Modes and Configuration in G.js"
+sidebarTitle: "Export Modes"
+description: "Configure how G.js exports your level to Geometry Dash using savefile, live_editor, levelstring, or gmd mode with options for level name, optimization, and more."
+---
+
+Every G.js script must tell the library where its output should go before any level content is created. This is done with a single call to `$.exportConfig()`, which accepts an `ExportConfig` object describing the export type and any additional options. Getting this call right — and getting it in before any GD objects, triggers, or groups are created — is the first step in every G.js project.
+
+---
+
+## `$.exportConfig(conf)` — The Required Setup Call
+
+```ts
+declare function exportConfig(conf: ExportConfig): Promise<any>;
+```
+
+`$.exportConfig` **returns a Promise** and must be `await`-ed. Place it at the very top of your script, immediately after your import statement and before any GD-related code.
+
+```js
+import '@g-js-api/g.js';
+
+// ✅ Correct — awaited before any GD content
+await $.exportConfig({
+  type: 'savefile',
+  options: { info: true },
+});
+
+// GD code starts here...
+const my_group = unknown_g();
+```
+
+<Warning>
+  If you call `$.exportConfig` after creating GD objects or groups, those items may be silently dropped or the export may behave incorrectly. Always `await` the config call first.
+</Warning>
+
+---
+
+## The `ExportConfig` Interface
+
+```ts
+interface ExportConfig {
+  type: 'levelstring' | 'savefile' | 'live_editor' | 'gmd';
+  options?: ExportOptions;
+}
+```
+
+`type` selects the export destination. `options` is an optional bag of configuration flags described in the next section.
+
+---
+
+## Export Types
+
+### `'savefile'` — Write Directly to the GD Save File
+
+Saves the generated level directly into Geometry Dash's local save file. This is the most common mode for desktop development.
+
+```js
+await $.exportConfig({
+  type: 'savefile',
+  options: {
+    level_name: 'My Level',
+    info: true,
+  },
+});
+```
+
+<Note>
+  G.js locates the save file automatically. Use the `path` option to override the save file location if needed.
+</Note>
+
+### `'live_editor'` — Stream to the WSLiveEditor Mod
+
+Streams the level in real time to the [WSLiveEditor](https://github.com/iAndyHD3/WSLiveEditor) Geometry Dash mod. This lets you preview changes without restarting the game.
+
+```js
+await $.exportConfig({
+  type: 'live_editor',
+  options: {
+    replacePastObjects: true,
+  },
+});
+```
+
+### `'levelstring'` — Return the Raw Level String
+
+Exports the level as a raw GD level string and returns it from the `exportConfig` call. **Store the result in a variable** — it is not written anywhere automatically.
+
+```js
+const levelstring_result = await $.exportConfig({
+  type: 'levelstring',
+  options: { optimize: true },
+});
+
+// levelstring_result now holds the raw GD level string
+console.log(levelstring_result);
+```
+
+<Tip>
+  Use `'levelstring'` mode when you want to post-process the output, pipe it to another tool, or integrate G.js into a larger build pipeline.
+</Tip>
+
+### `'gmd'` — Export to a `.gmd` File
+
+Writes the level to a `.gmd` file on disk. Geometry Dash can import `.gmd` files directly.
+
+```js
+await $.exportConfig({
+  type: 'gmd',
+  options: {
+    gmdOutput: './my-level.gmd',
+    level_name: 'My Level',
+  },
+});
+```
+
+---
+
+## The `ExportOptions` Interface
+
+All options are optional. Combine them as needed for your workflow.
+
+```ts
+interface ExportOptions {
+  info?: boolean;
+  group_count_warning?: boolean;
+  level_name?: string;
+  path?: string;
+  reencrypt?: boolean;
+  optimize?: boolean;
+  replacePastObjects?: boolean;
+  removeGroup?: number | { value: number };
+  triggerPositioningAllowed?: boolean;
+  trigger_pos_start?: number;
+  gmdOutput?: string;
+}
+```
+
+<ParamField path="info" type="boolean">
+  When `true`, prints a summary of level statistics (object count, group count, etc.) to the console when the script finishes. Great for debugging.
+</ParamField>
+
+<ParamField path="group_count_warning" type="boolean">
+  When `true`, G.js emits a warning if the level's group count approaches the GD limit of 9999.
+</ParamField>
+
+<ParamField path="level_name" type="string">
+  The name of the level to create or overwrite in the save file. Defaults to a generic name if not set.
+</ParamField>
+
+<ParamField path="path" type="string">
+  Override the path to the GD save file. Useful on non-standard installations or when using `'savefile'` mode on a custom path.
+</ParamField>
+
+<ParamField path="reencrypt" type="boolean">
+  When `true`, G.js re-encrypts the save file after writing, matching GD's own save format.
+</ParamField>
+
+<ParamField path="optimize" type="boolean">
+  When `true`, runs G.js's built-in optimizer over the level before exporting. The optimizer merges redundant triggers and reduces group usage.
+</ParamField>
+
+<ParamField path="replacePastObjects" type="boolean">
+  When `true`, removes objects previously added by G.js before writing the new ones. Use this with `'live_editor'` mode to avoid accumulating objects across re-runs.
+</ParamField>
+
+<ParamField path="removeGroup" type="number | { value: number }">
+  Removes all objects belonging to the specified group before writing. Accepts either a raw group number or a `$group` value (which carries a `.value` property).
+</ParamField>
+
+<ParamField path="triggerPositioningAllowed" type="boolean">
+  When `true`, G.js is allowed to reposition triggers along the X axis for cleaner visual layout inside the editor. Requires `trigger_pos_start` to define the starting X offset.
+</ParamField>
+
+<ParamField path="trigger_pos_start" type="number">
+  The X coordinate at which G.js begins placing triggers when `triggerPositioningAllowed` is `true`.
+</ParamField>
+
+<ParamField path="gmdOutput" type="string">
+  Path to the output `.gmd` file. Only used with `type: 'gmd'`.
+</ParamField>
+
+---
+
+## Complete Examples
+
+<CodeGroup>
+
+```js savefile
+import '@g-js-api/g.js';
+
+await $.exportConfig({
+  type: 'savefile',
+  options: {
+    level_name: 'Platformer Demo',
+    info: true,
+    optimize: true,
+    replacePastObjects: true,
+  },
+});
+
+// ... level code
+```
+
+```js live_editor
+import '@g-js-api/g.js';
+
+await $.exportConfig({
+  type: 'live_editor',
+  options: {
+    replacePastObjects: true,
+    info: false,
+  },
+});
+
+// ... level code (live-previewed in GD while the game is open)
+```
+
+```js levelstring
+import '@g-js-api/g.js';
+
+const raw = await $.exportConfig({
+  type: 'levelstring',
+  options: {
+    optimize: true,
+    info: true,
+  },
+});
+
+// raw contains the GD level string — write it to a file, pass it elsewhere, etc.
+import { writeFileSync } from 'fs';
+writeFileSync('output.txt', raw);
+```
+
+```js gmd
+import '@g-js-api/g.js';
+
+await $.exportConfig({
+  type: 'gmd',
+  options: {
+    level_name: 'My Level',
+    gmdOutput: './dist/my-level.gmd',
+    info: true,
+  },
+});
+
+// ... level code
+```
+
+</CodeGroup>
+
+---
+
+## Using the Safe Import
+
+If you prefer not to pollute the global scope, import from `@g-js-api/g.js/safe` and call `exportConfig` directly:
+
+```js
+import { $, exportConfig, unknown_g, trigger_function, obj_props } from '@g-js-api/g.js/safe';
+
+await exportConfig({
+  type: 'savefile',
+  options: { level_name: 'Safe Mode Level', info: true },
+});
+
+// ... level code using named imports
+```
+
+---
+
+## `levelstring(string)` — Parsing Existing Level Strings
+
+G.js also exports a `levelstring()` helper (not to be confused with the export type) that parses an existing GD level string and returns an object with an `.add()` method. This lets you incorporate objects from existing levels into your script.
+
+```ts
+declare const levelstring: (string: string) => { objects: any[]; add: () => void };
+```
+
+```js
+import { levelstring } from '@g-js-api/g.js/safe';
+
+// Parse an existing level string and add all its objects to the current level
+const imported = levelstring('H4sIAAAAAAAAA...');
+imported.add();
+```
+
+<Note>
+  Type conversions are not done automatically when parsing with `levelstring()`. Property values will be raw strings as they appear in the GD level format.
+</Note>
+
+---
+
+<CardGroup cols={2}>
+  <Card title="Objects & Triggers" icon="cube" href="/concepts/objects-and-triggers">
+    Create and configure GD objects and triggers in your level script.
+  </Card>
+  <Card title="Trigger Functions" icon="bolt" href="/concepts/trigger-functions-contexts">
+    Understand contexts and callable trigger groups.
+  </Card>
+  <Card title="Groups, Colors & Blocks" icon="layer-group" href="/concepts/groups-colors-blocks">
+    Work with GD group, color, and block IDs.
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Get a full level running in minutes.
+  </Card>
+</CardGroup>

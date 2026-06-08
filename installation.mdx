@@ -1,0 +1,168 @@
+---
+title: "Install G.js and Set Up Your Project"
+sidebarTitle: "Installation"
+description: "Install the @g-js-api/g.js npm package and configure your Node.js project to start building Geometry Dash levels programmatically."
+---
+
+G.js is distributed as an npm package and runs on Node.js. This page walks you through installing the package, choosing an import style, and making sure TypeScript is configured correctly before you write your first line of level code.
+
+## Prerequisites
+
+- **Node.js** — any reasonably modern LTS release (16+) works. G.js uses ES modules (`"type": "module"` is recommended for your project).
+- **A supported platform** — Windows, macOS, Linux, or Android.
+- A package manager: npm, yarn, or pnpm.
+
+## Install the Package
+
+<CodeGroup>
+
+```bash npm
+npm install @g-js-api/g.js
+```
+
+```bash yarn
+yarn add @g-js-api/g.js
+```
+
+```bash pnpm
+pnpm add @g-js-api/g.js
+```
+
+</CodeGroup>
+
+The package is published as `@g-js-api/g.js` on the npm registry. No build step or bundler is required — you import it directly in your Node.js script.
+
+## Project Setup
+
+<Steps>
+
+### Create your project file
+
+Create a new JavaScript (or TypeScript) file for your level script. Using the `.mjs` extension or setting `"type": "module"` in your `package.json` is recommended because G.js is an ES module.
+
+```json package.json
+{
+  "type": "module"
+}
+```
+
+### Choose an import style
+
+G.js supports two import styles. Pick one and stick with it for your project.
+
+**Option 1 — Global import (convenient, recommended for quick scripts)**
+
+```js
+import '@g-js-api/g.js';
+```
+
+This single import registers all G.js functions and constants as global variables. After this line, `trigger_function`, `unknown_g`, `group`, `counter`, `obj_props`, `wait`, and every other exported name are available anywhere in your file without further destructuring.
+
+**Option 2 — Safe mode (explicit, recommended for larger projects)**
+
+```js
+import {
+  group,
+  color,
+  trigger_function,
+  counter,
+  unknown_g,
+  unknown_c,
+  unknown_b,
+  obj_props,
+  wait,
+  ignore_context_change,
+  on, touch,
+  $
+} from '@g-js-api/g.js/safe';
+```
+
+The `/safe` entry point exports everything individually and adds nothing to the global scope. Import exactly the names your file uses. See [Safe Mode](/guides/safe-mode) for a deeper guide.
+
+### Call `$.exportConfig()` before any level content
+
+`$.exportConfig()` is an **async** function that tells G.js how to export the finished level. It must be awaited, and it must run before you create any groups, objects, or triggers.
+
+```js
+await $.exportConfig({
+  type: 'savefile',       // or 'levelstring', 'live_editor', 'gmd'
+  options: {
+    info: true,           // print level stats when the script finishes
+    level_name: 'My Level'
+  }
+});
+```
+
+<Warning>
+Placing `$.exportConfig()` after any GD content (objects, groups, trigger calls) will produce incorrect or empty output. Always put it at the very top of your level logic, immediately after your imports.
+</Warning>
+
+### Write your level code
+
+With the config in place you can start using the full G.js API. Here is the minimal skeleton:
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile', options: { info: true } });
+
+// your level code goes here
+let myGroup = unknown_g();
+
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, myGroup)
+  .add();
+```
+
+### Run the script
+
+```bash
+node level.js
+```
+
+G.js will build the level and export it according to the `type` you specified in `exportConfig`. With `type: 'savefile'` it writes directly to your GD save. With `type: 'levelstring'` it prints the raw string to stdout.
+
+</Steps>
+
+## TypeScript Support
+
+The package ships its own type declarations. The `"types"` field in `package.json` points to `index.d.ts`, which re-exports all types from the safe module. No `@types/` package is needed.
+
+For the **global import** style, the ambient declarations in `src/runtime.d.ts` describe the globals that are injected when you `import '@g-js-api/g.js'`. If your editor does not pick these up automatically, add a triple-slash reference or include the file in your `tsconfig.json`:
+
+```json tsconfig.json
+{
+  "compilerOptions": {
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext"
+  }
+}
+```
+
+For the **safe mode** style, all types are inferred directly from the named exports — no extra configuration required.
+
+Key types exported from `@g-js-api/g.js`:
+
+| Type | Description |
+|---|---|
+| `ExportConfig` | Argument shape for `$.exportConfig()` |
+| `ExportOptions` | Options object within `ExportConfig` |
+| `GJsObject` | The object returned by `object()` and `.to_obj()` |
+| `TriggerFunctionGroup` | Return value of `trigger_function()`, with `.call()` and `.remap()` |
+| `Counter` | Full counter interface including arithmetic and comparison methods |
+| `FloatCounter` | Counter with additional `round()` and `floor()` methods |
+| `Context` | Low-level context class for advanced trigger-context manipulation |
+
+## Export Modes at a Glance
+
+| `type` | What happens |
+|---|---|
+| `levelstring` | Returns the raw GD levelstring; store it in a variable or print it |
+| `savefile` | Writes the level directly into your local GD save file |
+| `live_editor` | Streams objects to GD via the WSLiveEditor mod (live preview) |
+| `gmd` | Exports a `.gmd` file compatible with GD World / external editors |
+
+See [Export Modes](/concepts/export-modes) for the full breakdown of options for each type.

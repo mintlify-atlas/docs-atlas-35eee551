@@ -1,0 +1,252 @@
+---
+title: "object() and trigger() — Create GD Level Objects"
+sidebarTitle: "object / trigger"
+description: "Reference for G.js object() and trigger() functions that create Geometry Dash level objects from property dictionaries, and the GJsObject interface."
+---
+
+Every visible thing and every interaction in a Geometry Dash level is an **object**. G.js represents objects as plain dictionaries keyed by the `obj_props` property name constants, and exposes two factory functions — `object()` for static or decorative objects and `trigger()` for game-logic triggers. Both return a `GJsObject` that you can chain property setters on before calling `.add()` to place the object into the level.
+
+---
+
+## `object(dict)`
+
+Creates a GD level object from a property dictionary and returns a chainable `GJsObject`.
+
+```js
+object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 75,
+  [obj_props.Y]: 105,
+}).add();
+```
+
+<ParamField path="dict" type="Dictionary" required>
+  A plain object whose keys are `obj_props` constants (or their raw numeric equivalents) and whose values are the corresponding property values.
+</ParamField>
+
+**Returns** [`GJsObject`](#gjsobject)
+
+---
+
+## `trigger(dict)`
+
+Creates a GD trigger object. Functionally identical to `object()` but semantically marks the result as a trigger, which affects how G.js positions it in the level when auto-positioning is enabled.
+
+```js
+trigger({
+  [obj_props.OBJ_ID]: 901,  // Color trigger
+  [obj_props.GROUPS]: group(5),
+}).add();
+```
+
+<ParamField path="dict" type="Dictionary" required>
+  Property dictionary. The same `obj_props` keys apply as for `object()`.
+</ParamField>
+
+**Returns** [`GJsObject`](#gjsobject)
+
+---
+
+## `GJsObject`
+
+The interface returned by both `object()` and `trigger()`.
+
+<ResponseField name="type" type="'object'">
+  Always `'object'`. Can be used to identify G.js object values at runtime.
+</ResponseField>
+
+<ResponseField name="obj_props" type="Dictionary">
+  The raw property dictionary passed to the factory function, including any properties added via `.with()`.
+</ResponseField>
+
+### `.with(prop, value)`
+
+Returns a **new** `GJsObject` with `prop` set to `value`. Chainable — call as many times as needed before `.add()`.
+
+```js
+'Score: 0'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, my_group)
+  .add();
+```
+
+<ParamField path="prop" type="string | number" required>
+  The property to set. Use an `obj_props` constant for readability.
+</ParamField>
+<ParamField path="value" type="any" required>
+  The value to assign to the property.
+</ParamField>
+
+**Returns** `GJsObject`
+
+### `.add()`
+
+Places the object into the current level context. Must be called when you are done setting properties.
+
+**Returns** `void`
+
+---
+
+## String `.to_obj()`
+
+G.js extends the native `String` prototype with a `.to_obj()` helper that converts a string value into a GD text object. The resulting `GJsObject` can be chained with `.with()` and finished with `.add()` exactly like any other object.
+
+```js
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 150)
+  .with(obj_props.Y, 225)
+  .add();
+```
+
+---
+
+## `obj_props`
+
+The `obj_props` dictionary maps human-readable property names to their GD numeric IDs. Always prefer these constants over raw numbers for maintainability.
+
+<Note>
+  The full list of properties is also documented at [/api/obj-props](/api/obj-props).
+</Note>
+
+Commonly used keys:
+
+| Constant | Description |
+|---|---|
+| `OBJ_ID` | Geometry Dash object/trigger ID |
+| `X` | X position |
+| `Y` | Y position |
+| `GROUPS` | Group(s) assigned to the object |
+| `ROTATION` | Rotation in degrees |
+| `COLOR` | Primary color channel |
+| `COLOR_2` | Secondary color channel |
+| `Z_LAYER` | Z layer (rendering order layer) |
+| `Z_ORDER` | Z order within the layer |
+| `SCALING` | Object scale |
+| `OPACITY` | Object opacity (0–1) |
+| `TEXT` | Text content (text objects) |
+| `SPAWN_TRIGGERED` | Whether the trigger is spawn-triggered |
+
+```js
+object({
+  [obj_props.OBJ_ID]: 211,
+  [obj_props.X]: 300,
+  [obj_props.Y]: 105,
+  [obj_props.ROTATION]: 45,
+  [obj_props.SCALING]: 1.5,
+  [obj_props.COLOR]: color(3),
+  [obj_props.Z_LAYER]: 1,
+}).add();
+```
+
+---
+
+## `obj_ids`
+
+`obj_ids` is a dictionary of well-known GD object IDs indexed by descriptive name. Use it when you know the conceptual object you want but do not want to hard-code a magic number.
+
+```js
+object({
+  [obj_props.OBJ_ID]: obj_ids.spike,
+  [obj_props.X]: 450,
+  [obj_props.Y]: 105,
+}).add();
+```
+
+---
+
+## `levelstring_to_obj(string)`
+
+Parses a raw GD levelstring and returns an array of property dictionaries. Type conversions are **not** performed automatically — all values remain strings as they appear in the levelstring.
+
+```js
+const objects = levelstring_to_obj(myLevelString);
+objects.forEach((props) => {
+  $.print(props[obj_props.OBJ_ID]);
+});
+```
+
+<ParamField path="string" type="string" required>
+  A valid GD levelstring.
+</ParamField>
+
+**Returns** `Dictionary[]`
+
+---
+
+## `obj_to_levelstring(object)`
+
+Converts a single property dictionary (or `GJsObject`) back into a GD levelstring fragment.
+
+```js
+const ls = obj_to_levelstring({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 75,
+  [obj_props.Y]: 105,
+});
+$.print(ls); // "1,1,2,75,3,105,"
+```
+
+<ParamField path="object" type="Dictionary" required>
+  The property dictionary to serialise.
+</ParamField>
+
+**Returns** `string`
+
+---
+
+## Code examples
+
+<CodeGroup>
+
+```js Basic object
+// Place a single block at position (75, 105)
+object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 75,
+  [obj_props.Y]: 105,
+}).add();
+```
+
+```js Text object via string
+const my_group = unknown_g();
+
+'Score: 0'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, my_group)
+  .add();
+```
+
+```js Manual trigger
+trigger({
+  [obj_props.OBJ_ID]: 901,
+  [obj_props.GROUPS]: group(5),
+}).add();
+```
+
+```js Chaining .with() calls
+object({ [obj_props.OBJ_ID]: 8 })
+  .with(obj_props.X, 300)
+  .with(obj_props.Y, 105)
+  .with(obj_props.ROTATION, 180)
+  .with(obj_props.COLOR, color(1))
+  .add();
+```
+
+</CodeGroup>
+
+<Tip>
+  Prefer `object()` over `trigger()` for decorative objects and scenery. G.js
+  uses the distinction to decide whether to auto-position an item off-screen
+  during trigger layout.
+</Tip>
+
+<Warning>
+  Always call `.add()` at the end of a chain. Objects are not placed in the level
+  until `.add()` is called — a floating chain without `.add()` silently does
+  nothing.
+</Warning>

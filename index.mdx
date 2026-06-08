@@ -1,20 +1,105 @@
 ---
-title: "Introduction"
-description: "Welcome to your project"
+title: "G.js: Create Geometry Dash Levels in JavaScript"
+sidebarTitle: "Home"
+description: "G.js is a JavaScript library for programmatically building Geometry Dash levels using a SPWN-inspired syntax. Write triggers, logic, and effects in code."
 ---
 
-Write a short description of your product here. What it does, who it's for, and what they can accomplish with it.
+G.js lets you create fully-featured Geometry Dash levels using JavaScript. Instead of placing triggers by hand in the editor, you write code — defining groups, colors, trigger functions, counters, events, and more — then export directly to your GD savefile, live editor, or a level string.
 
-<Tip>
-  Ready to make this your own? Start by editing this page. Update your `docs.json` file to customize your site. Then fill out the [Quickstart](/quickstart) page.
-</Tip>
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install via npm and get your first script ready to run.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Build a moving text loop in under 30 lines of JavaScript.
+  </Card>
+  <Card title="Core Concepts" icon="cube" href="/concepts/objects-and-triggers">
+    Understand objects, triggers, groups, colors, and contexts.
+  </Card>
+  <Card title="API Reference" icon="code" href="/api/dollar">
+    Full reference for every exported function, class, and constant.
+  </Card>
+</CardGroup>
 
-<Card title="Quickstart" icon="rocket" href="/quickstart">
-  This card links to the quickstart page in your project.
-</Card>
-<Card title="Components" icon="puzzle-piece" href="https://mintlify.com/docs/components">
-  Add cards, callouts, steps, tabs, and more to design and structure your pages.
-</Card>
-<Card title="Settings" icon="gear" href="https://mintlify.com/docs/organize/settings">
-  Set your site name, branding, and navigation in the `docs.json` file.
-</Card>
+## What G.js Does
+
+G.js exposes a global-first API that mirrors Geometry Dash's trigger system. You create groups with `group()` or `unknown_g()`, attach movement and logic with trigger methods, and control timing via `wait()` and trigger functions.
+
+```js
+import '@g-js-api/g.js'
+
+await $.exportConfig({ type: 'savefile', options: { info: true } });
+
+const my_text = unknown_g();
+
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, my_text)
+  .add();
+
+const moveloop = trigger_function(() => {
+  const ctx = $.trigger_fn_context();
+  my_text.move(30, 0, 0.5);
+  my_text.move(-30, 0, 0.5);
+  ctx.call();
+});
+
+moveloop.call();
+```
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Trigger Functions & Contexts" icon="bolt" href="/concepts/trigger-functions-contexts">
+    Group triggers into callable functions and manage execution contexts.
+  </Card>
+  <Card title="Counters & Conditions" icon="calculator" href="/guides/counters-and-conditions">
+    Item-based counters with arithmetic, comparisons, and while loops.
+  </Card>
+  <Card title="Events" icon="bell" href="/guides/events">
+    React to touch, collision, death, x-position, and frame events.
+  </Card>
+  <Card title="Camera & Visual Effects" icon="camera" href="/guides/camera-and-visual">
+    Camera offset, zoom, rotation, static follow, and color triggers.
+  </Card>
+  <Card title="Particles & Shaders" icon="sparkles" href="/guides/particles-and-shaders">
+    Particle systems and GD 2.2 shader effects like glitch and chromatic.
+  </Card>
+  <Card title="Keyframe Animations" icon="film" href="/guides/keyframes">
+    Animate groups across position, rotation, and scale with keyframes.
+  </Card>
+</CardGroup>
+
+## Export Modes
+
+G.js supports four export targets:
+
+| Mode | Description |
+|------|-------------|
+| `savefile` | Writes directly to your GD save file |
+| `live_editor` | Streams to the in-game editor via WSLiveEditor |
+| `levelstring` | Returns the raw GD level string |
+| `gmd` | Exports to a `.gmd` file |
+
+<Steps>
+  <Step title="Install G.js">
+    ```bash
+    npm install @g-js-api/g.js
+    ```
+  </Step>
+  <Step title="Configure export">
+    Call `$.exportConfig()` at the top of your script to set the export target and options.
+  </Step>
+  <Step title="Add objects and triggers">
+    Use `group()`, `trigger_function()`, `counter()`, `on()`, and the rest of the API to build your level.
+  </Step>
+  <Step title="Run your script">
+    Execute with Node.js — G.js handles encoding and writing to GD automatically.
+  </Step>
+</Steps>
+
+<Note>
+  G.js requires Node.js and works on Windows, macOS, Linux, and Android. Join the [Discord server](https://discord.gg/GwVd7K2cQY) for help and community examples.
+</Note>

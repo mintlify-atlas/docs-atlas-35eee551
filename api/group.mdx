@@ -1,0 +1,549 @@
+---
+title: "$group — Group ID Type Reference"
+sidebarTitle: "$group"
+description: "Complete method reference for the G.js $group class: move, rotate, follow, scale, alpha, lock_to_player, call, stop, toggle, pulse, and more."
+---
+
+Groups are the primary way to target and animate objects in Geometry Dash. Every object can belong to one or more groups, and triggers operate on groups rather than individual objects. In G.js the `$group` class wraps a numeric group ID and exposes every group-related trigger as a chainable method, so you never need to construct trigger dictionaries by hand.
+
+For a conceptual overview see [Groups, Colors & Blocks](/concepts/groups-colors-blocks).
+
+---
+
+## Creating Groups
+
+### `group(id)`
+
+Creates a `$group` instance from a **known** group ID. G.js marks this ID as in-use so it will not be allocated again by `unknown_g()`.
+
+```js
+const my_group = group(3);
+my_group.move(0, 30, 0.5);
+```
+
+<ParamField path="id" type="number" required>
+  The GD group ID (1–9999).
+</ParamField>
+
+**Returns** `$group`
+
+---
+
+### `unknown_g()`
+
+Allocates and returns the **next free** group ID. Use this whenever you need a group but do not care about its exact number.
+
+```js
+const player_group = unknown_g();
+```
+
+**Returns** `$group`
+
+---
+
+### `new $group(a, specific?)`
+
+The underlying class constructor. Prefer `group()` and `unknown_g()` in day-to-day code; use the constructor when you need fine-grained control.
+
+<ParamField path="a" type="number" required>
+  The group ID value.
+</ParamField>
+<ParamField path="specific" type="boolean" default="true">
+  When `true` (the default), marks this ID as unavailable for future
+  `unknown_g()` allocations.
+</ParamField>
+
+`$group` is also a named TypeScript export for use in type annotations:
+
+```ts
+import { $group } from '@g-js-api/g.js/safe';
+
+function moveUp(g: $group) {
+  g.move(0, 50, 1);
+}
+```
+
+---
+
+## Methods
+
+### `call(delay?)`
+
+Calls (activates) the group, firing any spawn triggers assigned to it.
+
+<ParamField path="delay" type="number" default="0">
+  Seconds to wait before the call fires.
+</ParamField>
+
+```js
+my_group.call(0.5); // call after 0.5 s
+```
+
+---
+
+### `move(x, y, duration?, easing?, easing_rate?, x_multiplier?, y_multiplier?, multiply?, silent?)`
+
+Creates a **Move trigger** that shifts the group by `(x, y)` units.
+
+<ParamField path="x" type="number" required>
+  Distance to move along the X axis.
+</ParamField>
+<ParamField path="y" type="number" required>
+  Distance to move along the Y axis.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  How long the movement takes, in seconds.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve to apply. See [Easing constants](#easing-constants).
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+<ParamField path="x_multiplier" type="number" default="1">
+  Multiplier applied to movement on the X axis.
+</ParamField>
+<ParamField path="y_multiplier" type="number" default="1">
+  Multiplier applied to movement on the Y axis.
+</ParamField>
+<ParamField path="multiply" type="boolean" default="false">
+  When `true`, fits the movement amount into GD units (multiplying by 3).
+</ParamField>
+<ParamField path="silent" type="boolean" default="false">
+  When `true`, the move trigger takes no time (instant snap).
+</ParamField>
+
+```js
+my_group.move(0, 60, 1, EASE_IN_OUT, 2);
+```
+
+---
+
+### `precise_move(x, y, duration, easing?, easing_rate?, single?)`
+
+Combines a Move trigger with a Follow trigger to achieve sub-pixel decimal movement accuracy (up to 2 decimal places). Coordinates use **10 units per grid square**.
+
+<ParamField path="x" type="number" required>
+  Units to move on X (10 = one grid square).
+</ParamField>
+<ParamField path="y" type="number" required>
+  Units to move on Y (10 = one grid square).
+</ParamField>
+<ParamField path="duration" type="number" required>
+  Duration of the movement in seconds.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve. See [Easing constants](#easing-constants).
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+<ParamField path="single" type="boolean" default="false">
+  When `true`, saves groups and trigger objects if the group contains only one object.
+</ParamField>
+
+---
+
+### `scale(center, scale_x, scale_y, duration?, easing?, easing_rate?, x_divide?, y_divide?, move_only?, relative_scale?, relative_rot?)`
+
+Creates a **Scale trigger** that resizes the group around `center`.
+
+<ParamField path="center" type="$group" required>
+  The group to use as the scaling pivot point.
+</ParamField>
+<ParamField path="scale_x" type="number" required>
+  Scale factor on the X axis.
+</ParamField>
+<ParamField path="scale_y" type="number" required>
+  Scale factor on the Y axis.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration of the scale animation in seconds.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve.
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+<ParamField path="x_divide" type="boolean" default="false">
+  When `true`, divides the current X scale by `scale_x` instead of multiplying.
+</ParamField>
+<ParamField path="y_divide" type="boolean" default="false">
+  When `true`, divides the current Y scale by `scale_y` instead of multiplying.
+</ParamField>
+<ParamField path="move_only" type="boolean" default="false">
+  Emulates scaling by moving child objects, without changing their actual scale values.
+</ParamField>
+<ParamField path="relative_scale" type="boolean" default="false">
+  Bases scaling on the reference (center) object.
+</ParamField>
+<ParamField path="relative_rot" type="boolean" default="false">
+  Rotates the X and Y axes relative to the center object's rotation.
+</ParamField>
+
+```js
+const pivot = unknown_g();
+my_group.scale(pivot, 1.5, 1.5, 0.4, EASE_OUT);
+```
+
+---
+
+### `rotate(center, degrees, duration?, easing?, easing_rate?, lock_object_rotation?)`
+
+Creates a **Rotate trigger** around the `center` group.
+
+<ParamField path="center" type="$group" required>
+  Group to rotate around.
+</ParamField>
+<ParamField path="degrees" type="number" required>
+  Degrees to rotate. Positive = clockwise.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration in seconds.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve.
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+<ParamField path="lock_object_rotation" type="boolean" default="false">
+  When `true`, enables "Lock Object Rotation" on the trigger so child objects do not rotate around their own axes.
+</ParamField>
+
+```js
+my_group.rotate(pivot_group, 360, 2, EASE_IN_OUT);
+```
+
+---
+
+### `follow(other, x_mod?, y_mod?, duration?)`
+
+Creates a **Follow trigger** that makes this group mirror the movement of `other`.
+
+<ParamField path="other" type="$group" required>
+  The group to follow.
+</ParamField>
+<ParamField path="x_mod" type="number" default="1">
+  Speed modifier on the X axis. Values below 1 slow the follow, above 1 amplify it.
+</ParamField>
+<ParamField path="y_mod" type="number" default="1">
+  Speed modifier on the Y axis.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  How many seconds the follow lasts. `0` means indefinite.
+</ParamField>
+
+```js
+camera_group.follow(player_group, 1, 0.5, 999);
+```
+
+---
+
+### `follow_lerp(groupA, groupB, weight?, duration?)`
+
+Keeps the group's position proportionally between two other groups using linear interpolation.
+
+<ParamField path="groupA" type="$group" required>
+  First reference group.
+</ParamField>
+<ParamField path="groupB" type="$group" required>
+  Second reference group.
+</ParamField>
+<ParamField path="weight" type="number" default="0.5">
+  Interpolation weight (0 = fully at A, 1 = fully at B).
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration in seconds. `0` means indefinite.
+</ParamField>
+
+---
+
+### `follow_player_y(speed?, delay?, offset?, max_speed?, duration?)`
+
+Creates a **Follow Player Y** trigger that locks the group to the player's vertical position.
+
+<ParamField path="speed" type="number" default="0">
+  How quickly the group snaps to the player's Y position.
+</ParamField>
+<ParamField path="delay" type="number" default="0">
+  Seconds of delay before the group starts following.
+</ParamField>
+<ParamField path="offset" type="number" default="0">
+  Vertical offset from the player's Y position.
+</ParamField>
+<ParamField path="max_speed" type="number" default="0">
+  Maximum speed at which the group can move. `0` = unlimited.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  How long the follow lasts. `0` = indefinite.
+</ParamField>
+
+---
+
+### `move_to(target, duration?, x_only?, y_only?, easing?, easing_rate?)`
+
+Creates a **Move To** trigger that moves the group to the position of `target`.
+
+<ParamField path="target" type="$group" required>
+  The target group whose position to move to.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration of movement in seconds.
+</ParamField>
+<ParamField path="x_only" type="boolean" default="false">
+  Only move on the X axis.
+</ParamField>
+<ParamField path="y_only" type="boolean" default="false">
+  Only move on the Y axis.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve.
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+
+---
+
+### `move_to_xy(x, y, duration?, easing?, easing_rate?)`
+
+Moves the group to an absolute coordinate `(x, y)` rather than to another group.
+
+<ParamField path="x" type="number" required>
+  Target X coordinate.
+</ParamField>
+<ParamField path="y" type="number" required>
+  Target Y coordinate.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration in seconds.
+</ParamField>
+<ParamField path="easing" type="easing" default="NONE">
+  Easing curve.
+</ParamField>
+<ParamField path="easing_rate" type="number" default="2">
+  Easing rate multiplier.
+</ParamField>
+
+---
+
+### `alpha(opacity?, duration?)`
+
+Creates an **Alpha trigger** that changes the group's opacity.
+
+<ParamField path="opacity" type="number" default="1">
+  Target opacity, where `0` is fully transparent and `1` is fully opaque.
+</ParamField>
+<ParamField path="duration" type="number" default="0">
+  Duration of the fade in seconds.
+</ParamField>
+
+```js
+my_group.alpha(0, 0.5); // fade out over 0.5 s
+```
+
+---
+
+### `lock_to_player(lock_x?, lock_y?, duration?)`
+
+Creates a **Lock to Player** trigger that pins the group to the player's position.
+
+<ParamField path="lock_x" type="boolean" default="true">
+  Lock to the player's X axis.
+</ParamField>
+<ParamField path="lock_y" type="boolean" default="true">
+  Lock to the player's Y axis.
+</ParamField>
+<ParamField path="duration" type="number" default="999">
+  How many seconds the lock lasts.
+</ParamField>
+
+---
+
+### `stop()`
+
+Creates a **Stop trigger** that halts all active move/rotate/follow triggers targeting this group.
+
+```js
+my_group.stop();
+```
+
+---
+
+### `pause()`
+
+Pauses active triggers on the group without removing them.
+
+---
+
+### `resume()`
+
+Resumes previously paused triggers on the group.
+
+---
+
+### `toggle_on()`
+
+Creates a **Toggle trigger** (on variant) that makes the group's objects visible and active.
+
+---
+
+### `toggle_off()`
+
+Creates a **Toggle trigger** (off variant) that hides and deactivates the group's objects.
+
+```js
+my_group.toggle_off();
+// ... later ...
+my_group.toggle_on();
+```
+
+---
+
+### `pulse(c, fade_in?, hold?, fade_out?, exclusive?)`
+
+Creates a **Pulse trigger** targeting this group using an RGB color.
+
+<ParamField path="c" type="number[]" required>
+  RGB color array, e.g. `[255, 128, 0]`.
+</ParamField>
+<ParamField path="fade_in" type="number" default="0">
+  Seconds to fade into the pulse color.
+</ParamField>
+<ParamField path="hold" type="number" default="0">
+  Seconds to hold the pulse color at full intensity.
+</ParamField>
+<ParamField path="fade_out" type="number" default="0">
+  Seconds to fade back to the original color.
+</ParamField>
+<ParamField path="exclusive" type="boolean" default="false">
+  When `true`, this pulse takes priority over simultaneous pulses on the same target.
+</ParamField>
+
+```js
+my_group.pulse([255, 100, 50], 0.1, 0.3, 0.2);
+```
+
+---
+
+### `pulse_hsv(h, s, b, s_checked?, b_checked?, fade_in?, hold?, fade_out?, exclusive?)`
+
+Creates a **Pulse trigger** targeting this group using HSV values instead of RGB.
+
+<ParamField path="h" type="number" required>
+  Hue offset (-180 to 180).
+</ParamField>
+<ParamField path="s" type="number" required>
+  Saturation value.
+</ParamField>
+<ParamField path="b" type="number" required>
+  Brightness value.
+</ParamField>
+<ParamField path="s_checked" type="boolean" default="false">
+  When `true`, the saturation value is used as an absolute value rather than an offset.
+</ParamField>
+<ParamField path="b_checked" type="boolean" default="false">
+  When `true`, the brightness value is used as an absolute value rather than an offset.
+</ParamField>
+<ParamField path="fade_in" type="number" default="0">
+  Fade-in time in seconds.
+</ParamField>
+<ParamField path="hold" type="number" default="0">
+  Hold time in seconds.
+</ParamField>
+<ParamField path="fade_out" type="number" default="0">
+  Fade-out time in seconds.
+</ParamField>
+<ParamField path="exclusive" type="boolean" default="false">
+  Prioritize over simultaneous pulses.
+</ParamField>
+
+---
+
+### `animate(anim_id?)`
+
+Creates an **Animate trigger** for monsters and animated objects.
+
+<ParamField path="anim_id" type="number" default="0">
+  Animation ID. You can also use the `animations` helper object (e.g. `animations.bat.attack01`) to find the correct ID without looking it up manually.
+</ParamField>
+
+```js
+monster_group.animate(animations.bat.idle01);
+```
+
+---
+
+### `remap(...mps)`
+
+Remaps group IDs inside this group to new ones. Pass pairs of `[from, to]` group arguments.
+
+<ParamField path="mps" type="any[]" required>
+  Pairs of groups to remap. Each call accepts any number of `[source, destination]` group pairs, e.g. `remap([group(1), group(2)], [group(4), group(3)])`.
+</ParamField>
+
+**Returns** `this` (chainable)
+
+```js
+my_group.remap([group(1), group(5)], [group(2), group(6)]);
+```
+
+---
+
+## Easing constants
+
+Pass these to any `easing` parameter. They are all exported from `@g-js-api/g.js/safe`.
+
+| Constant | Description |
+|---|---|
+| `NONE` | No easing (linear) |
+| `EASE_IN` | Ease in |
+| `EASE_OUT` | Ease out |
+| `EASE_IN_OUT` | Ease in and out |
+| `ELASTIC_IN` | Elastic ease in |
+| `ELASTIC_OUT` | Elastic ease out |
+| `ELASTIC_IN_OUT` | Elastic ease in and out |
+| `BOUNCE_IN` | Bounce ease in |
+| `BOUNCE_OUT` | Bounce ease out |
+| `BOUNCE_IN_OUT` | Bounce ease in and out |
+| `EXPONENTIAL_IN` | Exponential ease in |
+| `EXPONENTIAL_OUT` | Exponential ease out |
+| `EXPONENTIAL_IN_OUT` | Exponential ease in and out |
+| `SINE_IN` | Sine ease in |
+| `SINE_OUT` | Sine ease out |
+| `SINE_IN_OUT` | Sine ease in and out |
+| `BACK_IN` | Back ease in |
+| `BACK_OUT` | Back ease out |
+| `BACK_IN_OUT` | Back ease in and out |
+
+---
+
+## Full example
+
+```js
+const platform = group(1);
+const pivot    = unknown_g();
+
+// Slide platform right, then bounce it back
+platform.move(150, 0, 1, EASE_OUT);
+platform.move(-150, 0, 1, EASE_IN);
+
+// Rotate a decoration around a pivot
+const deco = group(2);
+deco.rotate(pivot, 360, 2, SINE_IN_OUT);
+
+// Fade out a hazard when player is near
+const hazard = unknown_g();
+hazard.alpha(0, 0.3);
+
+// Pulse a group red on hit
+hazard.pulse([255, 0, 0], 0.05, 0.1, 0.2);
+```
+
+<Tip>
+  Use `unknown_g()` any time you need a group for internal bookkeeping. G.js
+  tracks all allocated IDs and will never return the same ID twice, preventing
+  accidental group collisions.
+</Tip>

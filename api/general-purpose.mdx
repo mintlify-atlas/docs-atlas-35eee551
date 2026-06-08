@@ -1,0 +1,611 @@
+---
+title: "General Purpose Trigger Functions — G.js API Reference"
+sidebarTitle: "General Purpose"
+description: "API reference for G.js general purpose trigger functions: camera, color, movement, song, particle, random, gravity, player control, and level end."
+---
+
+General purpose trigger functions cover the most commonly used GD trigger types: camera control, color changes, movement, audio, particles, randomness, gravity, player input, and level endings. Most functions add their trigger to the level automatically; functions that return a `GJsObject` require you to call `.add()` explicitly.
+
+---
+
+## Camera Triggers
+
+### camera\_offset
+
+Moves the camera by `(x, y)` over an optional duration.
+
+```js
+import { camera_offset } from 'geometry-dash-gjs';
+
+camera_offset(100, 0, 0.5); // slide camera 100 units right over 0.5 s
+```
+
+<ParamField path="x" type="number" required>
+  Horizontal offset in GD units.
+</ParamField>
+
+<ParamField path="y" type="number" required>
+  Vertical offset in GD units.
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Seconds the camera takes to reach the offset position.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Easing constant (see [Constants](/api/constants)).
+</ParamField>
+
+---
+
+### camera\_static
+
+Locks the camera to a target object (group). Useful for cinematic scenes.
+
+```js
+import { camera_static, group } from 'geometry-dash-gjs';
+
+camera_static(group(5), 1.0, 0, 0, false, false, true);
+```
+
+<ParamField path="gr" type="any" required>
+  Group containing the object to center the camera on.
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Time for the camera to move to the target.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Easing constant.
+</ParamField>
+
+<ParamField path="easing_rate" type="number" default="0">
+  Controls how smoothly the effect starts.
+</ParamField>
+
+<ParamField path="exit_instant" type="boolean" default="false">
+  Instantly stops the static camera.
+</ParamField>
+
+<ParamField path="exit_static" type="boolean" default="false">
+  Stops the static camera with a transition.
+</ParamField>
+
+<ParamField path="smooth_vel" type="boolean" default="false">
+  Adapts the camera transition to the current camera velocity. No easing recommended when enabled.
+</ParamField>
+
+<ParamField path="smooth_vel_mod" type="number" default="0">
+  Modifier for the smooth velocity effect.
+</ParamField>
+
+<ParamField path="follow" type="boolean" default="false">
+  Makes the camera update continuously as the object moves.
+</ParamField>
+
+<ParamField path="x_only" type="boolean" default="false">
+  Restrict locking to the X axis only.
+</ParamField>
+
+<ParamField path="y_only" type="boolean" default="false">
+  Restrict locking to the Y axis only.
+</ParamField>
+
+---
+
+### camera\_zoom
+
+Zooms the camera in or out.
+
+```js
+import { camera_zoom } from 'geometry-dash-gjs';
+
+camera_zoom(2, 0.5); // zoom 2× over 0.5 s
+```
+
+<ParamField path="zoom_am" type="number" required>
+  Zoom multiplier. Values above 1 zoom in; below 1 zoom out.
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Seconds to reach the target zoom level.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Easing constant.
+</ParamField>
+
+---
+
+### camera\_mode
+
+Toggles free-camera mode and optionally edits camera movement settings.
+
+```js
+import { camera_mode } from 'geometry-dash-gjs';
+
+camera_mode(true, false, true, 10, 0.5);
+```
+
+<ParamField path="free_mode" type="boolean" default="true">
+  Enable (`true`) or disable (`false`) free camera mode.
+</ParamField>
+
+<ParamField path="disable_grid_snap" type="boolean" default="false">
+  Remove the default snapping to the nearest grid space.
+</ParamField>
+
+<ParamField path="edit_cam" type="boolean" default="false">
+  Enable editing of camera easing and padding values.
+</ParamField>
+
+<ParamField path="easing" type="number" default="10">
+  Camera movement easing. Only applied when `edit_cam` is `true`.
+</ParamField>
+
+<ParamField path="padding" type="number" default="0.5">
+  Camera movement padding. Only applied when `edit_cam` is `true`.
+</ParamField>
+
+---
+
+### camera\_rotate
+
+Rotates the camera by the specified degrees.
+
+```js
+import { camera_rotate } from 'geometry-dash-gjs';
+
+camera_rotate(90, 1.0); // rotate 90° over 1 second
+```
+
+<ParamField path="degrees" type="number" required>
+  Degrees to rotate the camera.
+</ParamField>
+
+<ParamField path="move_time" type="number" default="0">
+  Duration of the rotation.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Easing constant.
+</ParamField>
+
+<ParamField path="add" type="boolean" default="false">
+  Add the input rotation to the current camera rotation instead of setting it absolutely.
+</ParamField>
+
+<ParamField path="snap360" type="boolean" default="false">
+  Convert the rotation to the nearest multiple of 360°.
+</ParamField>
+
+---
+
+### camera\_edge
+
+Pins one of the camera's edges to a target object.
+
+```js
+import { camera_edge, group, LEFT_EDGE } from 'geometry-dash-gjs';
+
+camera_edge(group(3), LEFT_EDGE);
+```
+
+<ParamField path="id" type="any" required>
+  Group ID of the target object to use as the edge anchor.
+</ParamField>
+
+<ParamField path="edge" type="number" required>
+  Which edge to pin. Use `LEFT_EDGE`, `RIGHT_EDGE`, `UP_EDGE`, or `DOWN_EDGE` (see [Constants](/api/constants)).
+</ParamField>
+
+---
+
+## Color Triggers
+
+### color\_trigger
+
+Sets a color channel to an RGB value over a duration and returns the trigger object.
+
+```js
+import { color_trigger, BG } from 'geometry-dash-gjs';
+
+color_trigger(BG, 255, 0, 128, 1.5, 1, false).add();
+```
+
+<ParamField path="channel" type="any" required>
+  Color channel to modify. Can be a `$color` or a channel constant like `BG`, `GROUND`, etc.
+</ParamField>
+
+<ParamField path="r" type="number" required>
+  Red component (0–255).
+</ParamField>
+
+<ParamField path="g" type="number" required>
+  Green component (0–255).
+</ParamField>
+
+<ParamField path="b" type="number" required>
+  Blue component (0–255).
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Seconds to transition to the new color.
+</ParamField>
+
+<ParamField path="opacity" type="number" default="1">
+  Opacity of the channel (0 = invisible, 1 = fully visible).
+</ParamField>
+
+<ParamField path="blending" type="boolean" default="false">
+  Enable additive blending for this color.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+### toggle\_on\_trigger
+
+Returns a toggle trigger that **activates** the specified group.
+
+```js
+import { toggle_on_trigger, group } from 'geometry-dash-gjs';
+
+toggle_on_trigger(group(7)).add();
+```
+
+<ParamField path="group_id" type="any" required>
+  Group to activate.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+### toggle\_off\_trigger
+
+Returns a toggle trigger that **deactivates** the specified group.
+
+```js
+import { toggle_off_trigger, group } from 'geometry-dash-gjs';
+
+toggle_off_trigger(group(7)).add();
+```
+
+<ParamField path="group_id" type="any" required>
+  Group to deactivate.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+### hide\_player
+
+Hides the player sprite.
+
+```js
+import { hide_player } from 'geometry-dash-gjs';
+
+hide_player();
+```
+
+---
+
+### gradient
+
+Creates a gradient trigger spanning four vertex groups and returns it.
+
+```js
+import { gradient, color, group } from 'geometry-dash-gjs';
+
+gradient(
+  color(1), color(2),    // colors
+  group(10), group(11),  // bl, br
+  group(12), group(13)   // tl, tr
+).add();
+```
+
+<ParamField path="col" type="any" required>First color of the gradient.</ParamField>
+<ParamField path="col2" type="any" required>Second color of the gradient.</ParamField>
+<ParamField path="bl" type="any" required>Bottom-left vertex group.</ParamField>
+<ParamField path="br" type="any" required>Bottom-right vertex group.</ParamField>
+<ParamField path="tl" type="any" required>Top-left vertex group.</ParamField>
+<ParamField path="tr" type="any" required>Top-right vertex group.</ParamField>
+<ParamField path="vertex_mode" type="boolean" default="true">Use vertex mode.</ParamField>
+<ParamField path="blending" type="boolean" default="false">Enable blending on the gradient.</ParamField>
+<ParamField path="layer" type="number" default="0">Gradient layer (0–15).</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+## Movement Triggers
+
+### move\_trigger
+
+Returns a move trigger that displaces a group by `(x, y)`.
+
+```js
+import { move_trigger, group } from 'geometry-dash-gjs';
+
+move_trigger(group(2), 50, 0).add(); // move group 2 right 50 units
+```
+
+<ParamField path="group" type="any" required>
+  Group ID of the object(s) to move.
+</ParamField>
+
+<ParamField path="x" type="number" required>
+  Horizontal displacement in GD units.
+</ParamField>
+
+<ParamField path="y" type="number" required>
+  Vertical displacement in GD units.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+### teleport
+
+Teleports the player to a target group or `[x, y]` coordinate pair.
+
+```js
+import { teleport, group } from 'geometry-dash-gjs';
+
+teleport(group(5));          // teleport to group 5's position
+teleport([300, 150]);        // teleport to coordinates
+teleport(group(5), true);    // no visual effect
+```
+
+<ParamField path="g" type="any" required>
+  Group ID of the target object, or an `[x, y]` coordinate array.
+</ParamField>
+
+<ParamField path="no_effects" type="any">
+  Pass `true` to suppress the teleport visual effect.
+</ParamField>
+
+---
+
+### timewarp
+
+Warps all time in the level by a multiplier. Values above 1 speed up; below 1 slow down.
+
+```js
+import { timewarp } from 'geometry-dash-gjs';
+
+timewarp(0.5); // half speed
+timewarp(2);   // double speed
+```
+
+<ParamField path="val" type="number" required>
+  Time warp multiplier.
+</ParamField>
+
+---
+
+## Song & Audio
+
+### song
+
+Plays a song in-game and returns the trigger object. Supports looping, fading, and channel assignment.
+
+```js
+import { song } from 'geometry-dash-gjs';
+
+song(1, true, true, 0, 1, 0, 0, 0, 0.5, 0.5).add();
+```
+
+<ParamField path="song_id" type="number" required>Song ID in-game.</ParamField>
+<ParamField path="loop" type="boolean" default="false">Loop the song.</ParamField>
+<ParamField path="preload" type="boolean" default="true">Preload before playing.</ParamField>
+<ParamField path="channel" type="number" default="0">Audio channel (0–3).</ParamField>
+<ParamField path="volume" type="number" default="1">Playback volume (0–1).</ParamField>
+<ParamField path="speed" type="number" default="0">Playback speed offset.</ParamField>
+<ParamField path="start" type="number" default="0">Start position in milliseconds.</ParamField>
+<ParamField path="end" type="number" default="0">End position in milliseconds (0 = play to end).</ParamField>
+<ParamField path="fadein" type="number" default="0">Fade-in duration in seconds.</ParamField>
+<ParamField path="fadeout" type="number" default="0">Fade-out duration in seconds.</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+## Player Triggers
+
+### hide\_player
+
+See [Color Triggers → hide\_player](#hide_player).
+
+---
+
+### player\_control
+
+Restricts player movement abilities for one or both players.
+
+```js
+import { player_control } from 'geometry-dash-gjs';
+
+// Stop P1 from jumping
+player_control(true, false, true);
+```
+
+<ParamField path="p1" type="boolean" default="false">Apply restrictions to Player 1.</ParamField>
+<ParamField path="p2" type="boolean" default="false">Apply restrictions to Player 2.</ParamField>
+<ParamField path="stop_jump" type="boolean" default="false">Disable jumping.</ParamField>
+<ParamField path="stop_move" type="boolean" default="false">Disable movement.</ParamField>
+<ParamField path="stop_rot" type="boolean" default="false">Disable rotation.</ParamField>
+<ParamField path="stop_slide" type="boolean" default="false">Disable sliding.</ParamField>
+
+---
+
+### gravity
+
+Applies a gravity trigger to change the direction or magnitude of gravity.
+
+```js
+import { gravity } from 'geometry-dash-gjs';
+
+gravity(2, true);  // double gravity for P1
+gravity(-1);       // inverted gravity for all
+```
+
+<ParamField path="grav" type="number" required>Gravity magnitude.</ParamField>
+<ParamField path="p1" type="boolean">Only affect Player 1.</ParamField>
+<ParamField path="p2" type="boolean">Only affect Player 2.</ParamField>
+<ParamField path="pt" type="boolean">Only affect the player that touches the trigger.</ParamField>
+
+---
+
+### end
+
+Ends the level.
+
+```js
+import { end, group } from 'geometry-dash-gjs';
+
+end();                                      // default end
+end(true, false, false, group(5), group(6)); // instant, custom spawn
+```
+
+<ParamField path="instant_end" type="boolean" default="false">End the level immediately without a transition.</ParamField>
+<ParamField path="no_effects" type="boolean" default="false">Suppress end effects.</ParamField>
+<ParamField path="no_sfx" type="boolean" default="false">Suppress end SFX.</ParamField>
+<ParamField path="spawn_id" type="$group" default="group(0)">Group to spawn at level end.</ParamField>
+<ParamField path="target_pos" type="$group" default="group(0)">Object defining the end position.</ParamField>
+
+---
+
+### options
+
+Returns an `OptionsTrigger` object with toggle methods for various level-wide display and gameplay flags. Call `.add()` on the trigger after configuring it.
+
+```js
+import { options } from 'geometry-dash-gjs';
+
+const opt = options();
+opt.HIDE_GROUND(true);
+opt.HIDE_P2(true);
+opt.add();
+```
+
+The `OptionsTrigger` interface exposes the following boolean toggle methods:
+
+| Method | Description |
+|---|---|
+| `STREAK_ADDITIVE(v?)` | Enable additive streak blending |
+| `HIDE_GROUND(v?)` | Hide the ground |
+| `HIDE_MG(v?)` | Hide the middleground |
+| `HIDE_P1(v?)` | Hide Player 1 |
+| `HIDE_P2(v?)` | Hide Player 2 |
+| `DISABLE_CONTROLS_P1(v?)` | Disable P1 controls |
+| `DISABLE_CONTROLS_P2(v?)` | Disable P2 controls |
+| `UNLINK_DUAL_GRAVITY(v?)` | Unlink gravity between players |
+| `HIDE_ATTEMPTS(v?)` | Hide the attempt counter |
+| `AUDIO_ON_DEATH(v?)` | Play audio on death |
+| `NO_DEATH_SFX(v?)` | Suppress death SFX |
+| `RESPAWN_TIME(v)` | Set respawn delay (seconds) |
+| `add()` | Place the options trigger in the level |
+
+---
+
+## Particles
+
+### particle\_system
+
+Creates a particle emitter object and returns it.
+
+```js
+import { particle_system } from 'geometry-dash-gjs';
+
+particle_system({ /* particle props dict */ }, false, false, false, true).add();
+```
+
+<ParamField path="props" type="any" required>
+  Dictionary of particle system properties.
+</ParamField>
+
+<ParamField path="use_obj_color" type="boolean" default="false">
+  Inherit the object's color.
+</ParamField>
+
+<ParamField path="animate_on_trigger" type="boolean" default="false">
+  Only start emitting when an Animate trigger activates this object.
+</ParamField>
+
+<ParamField path="animate_active_only" type="boolean" default="false">
+  Restricts `animate_on_trigger` to only work when the object is active.
+</ParamField>
+
+<ParamField path="quick_start" type="boolean" default="false">
+  Instantly achieve steady-state emission instead of a gradual ramp-up.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+### spawn\_particle
+
+Spawns an existing particle system at a target location.
+
+```js
+import { spawn_particle, group } from 'geometry-dash-gjs';
+
+spawn_particle(group(20), group(5), 0, 0, 1, 0, 0, 0, 0, 0, false);
+```
+
+<ParamField path="particle_group" type="any" required>Group ID of the particle system to spawn.</ParamField>
+<ParamField path="pos_group" type="$group">Target location group. Defaults to `group(0)`.</ParamField>
+<ParamField path="offset_x" type="number" default="0">X offset from the target position.</ParamField>
+<ParamField path="offset_y" type="number" default="0">Y offset from the target position.</ParamField>
+<ParamField path="scale" type="number" default="1">Scale of the spawned system.</ParamField>
+<ParamField path="scale_var" type="number" default="0">Random scale variance.</ParamField>
+<ParamField path="rotation" type="number" default="0">Rotation in degrees.</ParamField>
+<ParamField path="rotation_var" type="number" default="0">Random rotation variance.</ParamField>
+<ParamField path="offvar_x" type="number" default="0">Random X spawn area size.</ParamField>
+<ParamField path="offvar_y" type="number" default="0">Random Y spawn area size.</ParamField>
+<ParamField path="match_rot" type="boolean" default="false">Match rotation across multiple particles.</ParamField>
+
+---
+
+## Miscellaneous
+
+### random
+
+Calls one of two groups with a specified chance.
+
+```js
+import { random, group } from 'geometry-dash-gjs';
+
+random(group(1), group(2), 50); // 50% chance for each
+```
+
+<ParamField path="gr1" type="any" required>First group to potentially call.</ParamField>
+<ParamField path="gr2" type="any" required>Second group to potentially call.</ParamField>
+<ParamField path="chance" type="number" required>Percentage chance (0–100) that `gr1` is called.</ParamField>
+
+---
+
+### advanced\_random
+
+Calls one group from a weighted list of `[group, weight]` pairs.
+
+```js
+import { advanced_random, group } from 'geometry-dash-gjs';
+
+advanced_random(
+  [group(1), 10],
+  [group(2), 30],
+  [group(3), 60]
+);
+```
+
+<ParamField path="chances" type="any[]" required>
+  Rest parameter of `[group, weight]` pairs. Weights do not need to sum to 100.
+</ParamField>

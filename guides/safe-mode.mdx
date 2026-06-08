@@ -1,0 +1,256 @@
+---
+title: "Safe Mode: Import G.js Without Global Pollution"
+sidebarTitle: "Safe Mode"
+description: "Use the @g-js-api/g.js/safe entry point to import only the G.js functions you need, keeping your JavaScript globals clean and enabling explicit dependency management."
+---
+
+By default, importing `@g-js-api/g.js` injects roughly 50 names — `group`, `trigger_function`, `counter`, `on`, `touch`, and many more — directly into the global scope of your JavaScript environment. This is convenient for quick scripts and one-file levels, but it can cause conflicts in larger projects, confuse TypeScript's type checker, or break tools that lint for undeclared globals. G.js ships an alternative entry point, `@g-js-api/g.js/safe`, that gives you the exact same API as named exports so you import only what you need.
+
+## The Problem with the Default Import
+
+When you write:
+
+```js
+import '@g-js-api/g.js';
+```
+
+G.js registers all of its functions on the `globalThis` object. This means that anywhere in your program, names like `unknown_g`, `particle_system`, `sepia`, and `keyframe_system` are available without any import statement — but also without any explicit declaration. In a multi-file project or a TypeScript codebase this creates ambiguity about where values come from and makes tree-shaking impossible.
+
+## The Solution: Safe Mode
+
+```js
+import { $, group, counter, on, touch, exportConfig } from '@g-js-api/g.js/safe';
+```
+
+The `/safe` entry point exports everything as **named exports**. Nothing is written to `globalThis`. Your bundler, linter, and TypeScript compiler can all see exactly which parts of G.js your file depends on.
+
+## What Safe Mode Exports
+
+Every function and constant available in the global mode is also exported by `/safe`. This includes:
+
+<Tabs>
+  <Tab title="Core">
+    | Export | Description |
+    |---|---|
+    | `$` | The main G.js object (`$.exportConfig`, `$.add`, etc.) |
+    | `exportConfig` | Configure and trigger level export |
+    | `group` | Reference a specific group by ID |
+    | `color` | Reference a specific color channel by ID |
+    | `object` | Create a GD object |
+    | `trigger_function` | Create a trigger function group |
+    | `unknown_g` | Allocate the next free group ID |
+    | `unknown_c` | Allocate the next free color ID |
+    | `unknown_b` | Allocate the next free block ID |
+    | `level` | The current level helper (`level.objects`, `level.get_objects`) |
+    | `obj_props` | Object property name dictionary |
+    | `levelstring` | Parse a level string into objects |
+    | `levelstring_to_obj` | Low-level level string → Dictionary[] converter |
+    | `extract` | SPWN-style extract — puts dict values into scope |
+    | `wait` | Insert a spawn delay |
+    | `range` | Create a numeric range |
+    | `speed` | Level speed constant |
+  </Tab>
+  <Tab title="Events & Control">
+    | Export | Description |
+    |---|---|
+    | `on` | Listen for a GD event |
+    | `touch` | Touch event |
+    | `touch_end` | Touch end event |
+    | `collision` | Collision event |
+    | `collision_exit` | Collision exit event |
+    | `death` | Player death event |
+    | `count` | Item count event |
+    | `x_position` | X-position event |
+    | `event` | Custom event |
+    | `gamescene` | Gamescene event |
+    | `frame` | Frame event |
+    | `render_frame` | Render frame event |
+    | `spawn_trigger` | Spawn trigger |
+    | `remappable` | Remappable trigger function |
+    | `sequence` | Sequence trigger |
+    | `call_with_delay` | Call with delay |
+    | `for_loop` | For loop trigger |
+    | `frame_loop` | Frame loop |
+    | `while_loop` | While loop |
+    | `blocking_trigger_fn` | Blocking trigger function |
+  </Tab>
+  <Tab title="Counters & Items">
+    | Export | Description |
+    |---|---|
+    | `counter` | Create an integer counter |
+    | `float_counter` | Create a floating-point counter |
+    | `timer` | Create a timer |
+    | `item_edit` | Item edit trigger |
+    | `item_comp` | Item compare trigger |
+    | `compare` | Compare two counters |
+    | `equal_to` | Equality condition |
+    | `less_than` | Less-than condition |
+    | `greater_than` | Greater-than condition |
+  </Tab>
+  <Tab title="Visual & Effects">
+    | Export | Description |
+    |---|---|
+    | `particle_system` | Create a particle system |
+    | `spawn_particle` | Spawn particle trigger |
+    | `particle_props` | Particle property name dictionary |
+    | `sepia` | Sepia shader |
+    | `hue_shift` | Hue shift shader |
+    | `grayscale` | Grayscale shader |
+    | `pixelate` | Pixelate shader |
+    | `chromatic` | Chromatic aberration shader |
+    | `glitch` | Glitch shader |
+    | `bulge` | Bulge shader |
+    | `split_screen` | Split screen shader |
+    | `shader_layers` | Shader layers trigger |
+    | `shader_layer` | Shader layer entry |
+    | `keyframe_system` | Keyframe animation system |
+    | `gradient` | Gradient trigger |
+    | `color_trigger` | Color trigger |
+    | `move_trigger` | Move trigger |
+  </Tab>
+  <Tab title="Reader & Utils">
+    | Export | Description |
+    |---|---|
+    | `LevelReader` | Read levels from GD save files |
+    | `SingleLevelReader` | Read levels from `.gmd` files |
+    | `encode_level` | Encode a level string |
+    | `decode_level` | Decode a level string |
+    | `log` | Runtime logging utility |
+    | `rgb` | Create an RGB array |
+    | `rgba` | Create an RGBA array |
+    | `reverse` | Reverse level direction |
+    | `animations` | Built-in animation ID constants |
+    | `obj_ids` | Object ID constants |
+    | `events` | Game event property constants |
+  </Tab>
+</Tabs>
+
+<Note>
+  `exportConfig` is available both as a named export and as `$.exportConfig`. In safe mode you can use either form — the standalone named export is convenient when you only need it once at the top of your script.
+</Note>
+
+## TypeScript Support
+
+In global mode, G.js ships a `src/runtime.d.ts` ambient declaration file that tells TypeScript about all the names injected into global scope. When you use safe mode, that file is irrelevant — every type comes directly from the `/safe` module imports, which are fully typed.
+
+This means safe mode is the recommended choice for TypeScript projects: your IDE will provide accurate autocomplete and type checking without needing the ambient declaration file installed.
+
+```ts
+// TypeScript safe-mode example — all types inferred from imports
+import {
+  $,
+  unknown_g,
+  trigger_function,
+  on,
+  touch,
+  counter,
+  exportConfig
+} from '@g-js-api/g.js/safe';
+
+await exportConfig({ type: 'savefile', options: { info: true } });
+
+const my_group = unknown_g();   // inferred as $group
+const my_counter = counter(0);  // inferred as Counter
+```
+
+## Complete Safe Mode Script
+
+The following script shows a fully self-contained safe-mode level that moves a group and increments a counter on touch:
+
+```js
+import {
+  $,
+  group,
+  unknown_g,
+  trigger_function,
+  counter,
+  on,
+  touch,
+  wait,
+  obj_props,
+  object,
+  exportConfig
+} from '@g-js-api/g.js/safe';
+
+await exportConfig({ type: 'savefile', options: { info: true } });
+
+// Allocate IDs
+const my_group = unknown_g();
+const my_counter = counter(0);
+
+// Place an object and assign it to our group
+object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 45,
+  [obj_props.Y]: 45,
+  [obj_props.GROUPS]: my_group
+}).add();
+
+// On touch: move the object and increment the counter
+on(touch(), trigger_function(() => {
+  my_group.move(30, 0, 0.5);
+  wait(0.5);
+  my_group.move(-30, 0, 0.5);
+  my_counter.add(1);
+}));
+```
+
+## Using `extract()` with Safe Mode
+
+`extract(dict)` is a SPWN-inspired helper that takes a dictionary and injects its values into global scope. This is useful with constant objects — for example, you can `extract` the easing constants so you can write `BOUNCE_OUT` instead of `constants.BOUNCE_OUT`:
+
+```js
+import {
+  extract,
+  BOUNCE_OUT,
+  EASE_IN_OUT,
+  ELASTIC_OUT,
+  keyframe_system,
+  exportConfig
+} from '@g-js-api/g.js/safe';
+
+await exportConfig({ type: 'savefile', options: { info: true } });
+
+// Extract easing constants into global scope for shorter syntax
+extract({ BOUNCE_OUT, EASE_IN_OUT, ELASTIC_OUT });
+
+// Now usable without the import prefix in subsequent inline calls
+const anim = keyframe_system();
+anim.keyframe(0, 60, 0, 1, 0.8, 0.4, ELASTIC_OUT).add();
+```
+
+<Warning>
+  `extract()` does write to `globalThis`, which partially negates the namespace benefits of safe mode. Use it sparingly and only with well-understood constant dictionaries.
+</Warning>
+
+## When to Use Safe Mode vs Global Mode
+
+<CardGroup cols={2}>
+  <Card title="Use Safe Mode When…" icon="shield-check">
+    - Building a **TypeScript project** where you want accurate type inference
+    - Working with **multiple modules** that each import G.js separately
+    - Following strict ESLint rules that disallow implicit globals
+    - You want explicit control over which G.js features are used in each file
+  </Card>
+  <Card title="Use Global Mode When…" icon="bolt">
+    - Writing a **quick one-file script** for a small level
+    - You're a **beginner** and don't want to think about import statements
+    - The level logic is entirely in a single file with no module boundaries
+    - You're porting a SPWN script and want the most familiar syntax
+  </Card>
+</CardGroup>
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Set up G.js in your project with npm.
+  </Card>
+  <Card title="Quick Start" icon="rocket" href="/quickstart">
+    Build your first level with the global API.
+  </Card>
+  <Card title="Level Reader" icon="file" href="/guides/level-reader">
+    Read and modify existing GD levels from scripts.
+  </Card>
+  <Card title="Export Modes" icon="upload" href="/concepts/export-modes">
+    Configure savefile, levelstring, live_editor, and gmd exports.
+  </Card>
+</CardGroup>

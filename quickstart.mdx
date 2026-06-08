@@ -1,47 +1,186 @@
 ---
-title: "Quickstart"
-description: "Begin with a guide on the fastest path to a successful outcome"
+title: "Quickstart: Build Your First G.js Level"
+sidebarTitle: "Quickstart"
+description: "Build a moving text loop in Geometry Dash using G.js in under 30 lines of JavaScript. Covers exportConfig, objects, groups, and trigger functions."
 ---
 
-Describe how someone begins using your product. What is the first thing they need to do? Are there any prerequisites?
+The best way to understand G.js is to build something that actually moves. This guide walks through the complete example from the README — a text object that slides left and right forever with a background flash on every cycle — line by line. By the end you will have seen all of the core building blocks: `$.exportConfig`, objects, groups, trigger functions, context management, and looping.
 
-A quickstart should take someone from zero to using your product. They'll get a quick win and a sense of what they can accomplish.
+<Note>
+Geometry Dash uses **small-step units** internally. One "big block" in the editor equals 30 small steps. The coordinate values you pass to `.with(obj_props.X, 45)` are in small-step units, so `X: 45` places an object 1.5 big blocks from the origin. When working with `group.move()`, the distance arguments are also in small steps — `move(30, 0, 0.5)` moves an object exactly one big block to the right over 0.5 seconds.
+</Note>
 
-## Prerequisites
-
-Before you begin, you must have:
-
-- Requirement one (for example, Node.js 18+, a free account, an API key)
-- Requirement two (for example, a compatible device, a compatible browser, a compatible operating system)
-
-## Get started
+## Steps
 
 <Steps>
-  <Step title="Install">
-    Describe how to install your product or sign up.
 
-    ```bash
-    npm install your-package
-    ```
-  </Step>
-  <Step title="Configure">
-    Describe any setup or configuration needed before first use.
+### Import G.js and configure the export
 
-    ```bash
-    your-cli init
-    ```
-  </Step>
-  <Step title="Run it">
-    Show the first thing a user does to see it working.
+Every G.js script starts with an import followed immediately by `$.exportConfig()`. The config call is `async`, so your script needs to `await` it before doing anything else GD-related.
 
-    ```bash
-    your-cli start
-    ```
-  </Step>
-</Steps>
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({
+  type: 'savefile',
+  options: { info: true }
+});
+```
+
+`type: 'savefile'` tells G.js to write the finished level directly into your GD save file. If you would rather inspect the raw levelstring first, use `type: 'levelstring'` instead and capture the return value. The `info: true` option prints a summary — object count, group count, and so on — when the script finishes.
 
 <Tip>
-  Give people a way to get help. This could be a link to a support page, a chat with a customer support agent, or a forum for your product.
-
-  Example: Need help? Reach out to us at [support@yourcompany.com](mailto:support@yourcompany.com).
+Change `type` to `'live_editor'` to stream objects into GD in real time while you iterate, using the WSLiveEditor mod.
 </Tip>
+
+### Reserve a group ID with `unknown_g()`
+
+Before placing an object you need a group ID to target it with move triggers later. `unknown_g()` allocates the next available group and returns it as a `$group` value.
+
+```js
+let my_text = unknown_g();
+```
+
+This is equivalent to clicking "Next Free" in the GD editor. G.js tracks all allocated IDs so you never accidentally reuse one.
+
+### Create and place a text object
+
+GD text objects can be built from a plain JavaScript string using the `.to_obj()` extension method. Chain `.with(prop, value)` calls to set object properties, then finish with `.add()` to place the object in the level.
+
+```js
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, my_text)
+  .add();
+```
+
+`obj_props` is a dictionary of every GD object property key. Using `obj_props.X`, `obj_props.Y`, and `obj_props.GROUPS` instead of raw numbers makes the code readable and keeps you safe against magic-number errors.
+
+The object is positioned at X 45, Y 45 (in small-step units) and assigned the group ID stored in `my_text` so that move triggers can target it later.
+
+### Wrap the loop logic in a trigger function
+
+A **trigger function** is a named group of GD triggers you can spawn on demand. You define one by passing a callback to `trigger_function()`. The callback runs at compile time to collect the triggers; the returned `TriggerFunctionGroup` value is what you call at runtime.
+
+```js
+let moveloop = trigger_function(() => {
+  // triggers defined here are placed inside the group
+});
+```
+
+Everything inside the callback represents a sequence of GD triggers that will execute in order when the group is called.
+
+### Add the move triggers, flash, and loop back
+
+Inside the trigger function, use `$.trigger_fn_context()` to capture the group ID of the current context before any spawn delays advance it. Then add two move triggers, a background flash inside `ignore_context_change()`, and a recursive call to create the loop.
+
+```js
+let moveloop = trigger_function(() => {
+  // Capture the original context group before any delays
+  let my_context = $.trigger_fn_context();
+
+  // Move right 30 small steps over 0.5 s, then back
+  my_text.move(30, 0, 0.5);
+  my_text.move(-30, 0, 0.5);
+
+  // Flash the background WITHOUT advancing the context
+  ignore_context_change(() => log.runtime.flash());
+
+  // Call the original context group to loop
+  my_context.call();
+});
+```
+
+**Why `$.trigger_fn_context()`?** Each `wait` or sequential move trigger advances the internal spawn-delay context, giving later triggers a different group ID. If you called `moveloop` directly at the end, G.js would target the *new* context group — not the one the loop started in. Capturing it upfront with `$.trigger_fn_context()` and calling that specific group closes the loop correctly.
+
+**Why `ignore_context_change()`?** The flash should fire at the same time as the second move rather than waiting for it to complete. Wrapping it in `ignore_context_change()` tells G.js not to switch the active context for the triggers inside, so the flash runs in parallel with the surrounding sequence.
+
+### Call the loop to start it
+
+The trigger function is defined but not yet active. Call `.call()` on the returned group to spawn it once — after that it loops itself forever via `my_context.call()`.
+
+```js
+moveloop.call();
+```
+
+</Steps>
+
+## Complete Example
+
+Here is the full script assembled:
+
+```js
+import '@g-js-api/g.js';
+
+// Must be called before any GD content
+await $.exportConfig({
+  type: 'savefile',
+  options: { info: true }
+});
+
+// Reserve a group for the text object
+let my_text = unknown_g();
+
+// Place the text object in the level
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, my_text)
+  .add();
+
+// Define the looping move sequence
+let moveloop = trigger_function(() => {
+  let my_context = $.trigger_fn_context();
+
+  my_text.move(30, 0, 0.5);   // slide right
+  my_text.move(-30, 0, 0.5);  // slide back
+
+  ignore_context_change(() => log.runtime.flash()); // flash the BG
+
+  my_context.call(); // loop
+});
+
+// Kick off the loop
+moveloop.call();
+```
+
+Run it with:
+
+```bash
+node level.js
+```
+
+G.js will write the level to your GD savefile and print a summary if `info: true` is set.
+
+## Export Type Reference
+
+The `type` field in `$.exportConfig()` controls how the level reaches GD:
+
+| `type` | Behaviour |
+|---|---|
+| `levelstring` | Returns the raw GD levelstring as a string — useful for debugging or piping into other tools |
+| `savefile` | Writes directly to your local GD save file — the level appears in your editor immediately |
+| `live_editor` | Streams objects to a running GD session via the WSLiveEditor mod for real-time preview |
+| `gmd` | Produces a `.gmd` file compatible with GD World and external level editors |
+
+## What's Next
+
+This example only scratches the surface. Explore the concept guides to go deeper:
+
+<CardGroup cols={2}>
+  <Card title="Objects and Triggers" icon="cube" href="/concepts/objects-and-triggers">
+    Learn how `object()`, `trigger()`, `.with()`, and `.add()` work in detail.
+  </Card>
+  <Card title="Trigger Functions and Contexts" icon="bolt" href="/concepts/trigger-functions-contexts">
+    Understand contexts, spawn delays, and how `$.trigger_fn_context()` keeps loops correct.
+  </Card>
+  <Card title="Groups, Colors, and Blocks" icon="layer-group" href="/concepts/groups-colors-blocks">
+    Deep dive into ID allocation, `unknown_g()`, and how groups target objects.
+  </Card>
+  <Card title="Counters and Conditions" icon="calculator" href="/guides/counters-and-conditions">
+    Use `counter()`, arithmetic methods, and `while_loop` for dynamic level logic.
+  </Card>
+</CardGroup>

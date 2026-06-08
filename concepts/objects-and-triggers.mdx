@@ -1,0 +1,213 @@
+---
+title: "Objects and Triggers in G.js"
+sidebarTitle: "Objects & Triggers"
+description: "Learn how G.js represents Geometry Dash objects and triggers as JavaScript values, and how to create, configure, and add them to your level."
+---
+
+Every visual element and gameplay mechanic in a Geometry Dash level is either an **object** or a **trigger**. G.js models both as `GJsObject` values — plain JavaScript objects with a fluent builder API that lets you set properties, chain modifications, and finally commit the result to your level with a single `.add()` call.
+
+## The `GJsObject` Interface
+
+All objects and triggers created by G.js share the same `GJsObject` interface:
+
+```ts
+interface GJsObject {
+  type: 'object';
+  obj_props: Dictionary;
+  with(prop: string | number, value: any): GJsObject;
+  add(): void;
+}
+```
+
+| Member | Description |
+|---|---|
+| `type` | Always `'object'`. Useful for distinguishing GJsObjects from other G.js values at runtime. |
+| `obj_props` | A dictionary mapping property keys to their current values. You can inspect this at any time. |
+| `.with(prop, value)` | Returns a **new** `GJsObject` with the given property set. This method is chainable. |
+| `.add()` | Commits the object to the level currently being built. Must be called for the object to appear. |
+
+<Note>
+  `.with()` does not mutate the original object — it returns a new `GJsObject` with the additional property applied, so you can safely reuse a base object.
+</Note>
+
+---
+
+## Creating Objects with `object(dict)`
+
+The `object()` function takes a dictionary of `obj_props` keys mapped to values and returns a `GJsObject`. Use it for any non-trigger GD object such as blocks, spikes, decorations, and text.
+
+```js
+import '@g-js-api/g.js';
+
+// A solid block at grid position (75, 105)
+object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 75,
+  [obj_props.Y]: 105,
+}).add();
+```
+
+You can also chain `.with()` calls after `object()` to layer on extra properties before calling `.add()`:
+
+```js
+object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.X]: 75,
+  [obj_props.Y]: 105,
+})
+  .with(obj_props.ROTATION, 45)
+  .with(obj_props.GROUPS, my_group)
+  .add();
+```
+
+---
+
+## Creating Triggers with `trigger(dict)`
+
+The `trigger()` function has the same signature as `object()` but is specifically intended for **trigger objects**. Under the hood, G.js uses this distinction to handle trigger positioning when `triggerPositioningAllowed` is enabled in your export config.
+
+```js
+// A manually-constructed move trigger
+trigger({
+  [obj_props.OBJ_ID]: 901,
+  [obj_props.TARGET]: group(1),
+  [obj_props.MOVE_X]: 150,
+  [obj_props.DURATION]: 0.5,
+}).add();
+```
+
+<Tip>
+  For most built-in GD triggers you will call methods on `$group`, `$color`, or `$block` instead of building triggers manually. Reserve `trigger()` for low-level use cases or trigger types not yet wrapped by G.js.
+</Tip>
+
+---
+
+## Converting Strings to Text Objects with `.to_obj()`
+
+JavaScript strings get a `.to_obj()` extension method that converts the string into a GD text object and returns a `GJsObject`. You can then chain `.with()` to position and group it before calling `.add()`.
+
+```js
+let label_group = unknown_g();
+
+'Hello, World!'
+  .to_obj()
+  .with(obj_props.X, 45)
+  .with(obj_props.Y, 45)
+  .with(obj_props.GROUPS, label_group)
+  .add();
+```
+
+---
+
+## The `obj_props` Dictionary
+
+`obj_props` is an exported dictionary that maps human-readable property names to their internal GD integer keys. Always use `obj_props` keys rather than raw numbers so your code stays readable and forward-compatible.
+
+Here are the most commonly used keys:
+
+| Key | Description |
+|---|---|
+| `obj_props.OBJ_ID` | The object's GD type ID |
+| `obj_props.X` | Horizontal position |
+| `obj_props.Y` | Vertical position |
+| `obj_props.GROUPS` | Group assignment (single group or array) |
+| `obj_props.ROTATION` | Rotation in degrees |
+| `obj_props.COLOR` | Primary color channel |
+| `obj_props.COLOR_2` | Secondary color channel |
+| `obj_props.TARGET` | Target group (used by many triggers) |
+| `obj_props.DURATION` | Trigger duration |
+| `obj_props.MOVE_X` | X movement amount (move trigger) |
+| `obj_props.MOVE_Y` | Y movement amount (move trigger) |
+| `obj_props.EASING` | Easing type |
+| `obj_props.TEXT` | Text content (text objects) |
+
+<Note>
+  The full list of `obj_props` keys is documented in the [Object Properties reference](/api/obj-props).
+</Note>
+
+---
+
+## The `obj_ids` Export
+
+`obj_ids` is a companion export that maps friendly names to GD object type IDs. Use it as the value for `obj_props.OBJ_ID` instead of hard-coding integers.
+
+```js
+import { obj_ids, obj_props, object } from '@g-js-api/g.js/safe';
+
+object({
+  [obj_props.OBJ_ID]: obj_ids.SPIKE,
+  [obj_props.X]: 300,
+  [obj_props.Y]: 105,
+}).add();
+```
+
+---
+
+## Chaining `.with()` for Clean Configuration
+
+Because `.with()` returns a new `GJsObject`, you can build a base template and derive specialised versions from it:
+
+```js
+const base_block = object({
+  [obj_props.OBJ_ID]: 1,
+  [obj_props.Y]: 105,
+});
+
+// Two blocks at different X positions, sharing all other properties
+base_block.with(obj_props.X, 75).add();
+base_block.with(obj_props.X, 150).add();
+```
+
+---
+
+## Adding Objects to the Level
+
+`.add()` is the final step — nothing appears in your level until it is called. Forgetting `.add()` is the most common source of "missing objects" bugs.
+
+```js
+// ❌ Object is created but never added
+const my_block = object({ [obj_props.OBJ_ID]: 1, [obj_props.X]: 75, [obj_props.Y]: 105 });
+
+// ✅ Object is added to the level
+object({ [obj_props.OBJ_ID]: 1, [obj_props.X]: 75, [obj_props.Y]: 105 }).add();
+```
+
+You can also call `$.add(...objects)` to add multiple pre-built `GJsObject` values at once.
+
+---
+
+## Full Example
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile', options: { info: true } });
+
+// A spike at (300, 105) assigned to group 5, rotated 180°
+const spike_group = group(5);
+
+object({
+  [obj_props.OBJ_ID]: obj_ids.SPIKE,
+  [obj_props.X]: 300,
+  [obj_props.Y]: 105,
+})
+  .with(obj_props.ROTATION, 180)
+  .with(obj_props.GROUPS, spike_group)
+  .add();
+
+// A text label above it
+'Danger!'
+  .to_obj()
+  .with(obj_props.X, 300)
+  .with(obj_props.Y, 165)
+  .add();
+```
+
+<CardGroup cols={2}>
+  <Card title="Groups, Colors & Blocks" icon="layer-group" href="/concepts/groups-colors-blocks">
+    Learn how to create and use `$group`, `$color`, and `$block` IDs with their built-in trigger methods.
+  </Card>
+  <Card title="Object Properties Reference" icon="table" href="/api/obj-props">
+    Full listing of every key available in the `obj_props` dictionary.
+  </Card>
+</CardGroup>

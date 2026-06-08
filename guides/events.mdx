@@ -1,0 +1,349 @@
+---
+title: "Handling Events in G.js Levels"
+sidebarTitle: "Events"
+description: "Respond to player actions and game state changes using G.js events: touch, collision, death, x-position, item count, frame, and custom event triggers."
+---
+
+G.js exposes a clean event system that maps directly onto Geometry Dash's trigger layer. Every event is a `GJsEvent` value that you pass to `on()`, which wires up a GD trigger so your callback group fires automatically whenever the event fires during gameplay. This means you never have to manually manage touch triggers, collision triggers, or on-death triggers — just describe what you want to react to and G.js emits the correct objects for you.
+
+## `on(event, callback)`
+
+`on` is the entry point for the entire event system. Call it at the top level of your script (or inside a trigger function) to register a listener:
+
+```js
+on(touch(), trigger_function(() => {
+  // runs every time the player touches the screen
+}));
+```
+
+<ParamField path="event" type="GJsEvent">
+  Any value returned by one of the event constructor functions below.
+</ParamField>
+
+<ParamField path="callback" type="TriggerFunctionGroup | $group">
+  A trigger function (from `trigger_function(...)`) or a raw group to call when the event fires.
+</ParamField>
+
+---
+
+## Touch Events
+
+### `touch(dual_side?)`
+
+Fires when the player touches the screen.
+
+```js
+on(touch(), trigger_function(() => {
+  // player pressed the screen
+}));
+
+on(touch(true), trigger_function(() => {
+  // dual-mode: only the dual side
+}));
+```
+
+<ParamField path="dual_side" type="boolean" default="false">
+  When `true`, only listens to input on the dual side of the screen.
+</ParamField>
+
+### `touch_end(dual_side?)`
+
+Fires when the player **releases** the screen.
+
+```js
+on(touch_end(), trigger_function(() => {
+  // player lifted their finger
+}));
+```
+
+<ParamField path="dual_side" type="boolean" default="false">
+  When `true`, only listens on the dual side.
+</ParamField>
+
+---
+
+## Collision Events
+
+### `collision(a, b, P1?, P2?)`
+
+Fires when two collision blocks start overlapping.
+
+```js
+const wall  = block(1);
+const spike = block(2);
+
+on(collision(wall, spike), trigger_function(() => {
+  // wall block touched spike block
+}));
+```
+
+<ParamField path="a" type="$block">
+  First collision block.
+</ParamField>
+
+<ParamField path="b" type="$block">
+  Second collision block.
+</ParamField>
+
+<ParamField path="P1" type="boolean">
+  When `true`, Player 1 acts as block `a`.
+</ParamField>
+
+<ParamField path="P2" type="boolean">
+  When `true`, Player 2 acts as block `a`.
+</ParamField>
+
+### `collision_exit(a, b, P1?, P2?)`
+
+Fires when the two blocks **stop** overlapping. Takes the same parameters as `collision`.
+
+```js
+on(collision_exit(wall, spike), trigger_function(() => {
+  // blocks are no longer touching
+}));
+```
+
+---
+
+## Player Events
+
+### `death()`
+
+Fires when the player dies.
+
+```js
+on(death(), trigger_function(() => {
+  // reset counters, show UI, etc.
+}));
+```
+
+### `x_position(position)`
+
+Fires once when the player's X coordinate reaches a specific position.
+
+```js
+on(x_position(600), trigger_function(() => {
+  // player reached x = 600
+}));
+```
+
+<ParamField path="position" type="number">
+  The X coordinate (in GD units) that triggers the event.
+</ParamField>
+
+---
+
+## Item / Count Events
+
+### `count(it, hits, multi?)`
+
+Fires when a counter (item) reaches a specific value.
+
+```js
+const coins = counter(0);
+
+on(count(coins.item, 3), trigger_function(() => {
+  // player collected 3 coins
+}));
+```
+
+<ParamField path="it" type="any">
+  The item ID to watch. Retrieve it from `your_counter.item`.
+</ParamField>
+
+<ParamField path="hits" type="number">
+  The number the item must reach to fire the event.
+</ParamField>
+
+<ParamField path="multi" type="boolean">
+  When `true`, the event fires every time the value hits the target (not just once).
+</ParamField>
+
+---
+
+## Frame Events
+
+G.js distinguishes between **ticks** (fixed 1/240 s intervals, independent of frame rate) and **render frames** (variable, depends on the player's FPS setting).
+
+### `frame()`
+
+Fires every game tick — exactly once every 1/240 second, regardless of frame rate. Use this for deterministic, physics-accurate logic.
+
+```js
+on(frame(), trigger_function(() => {
+  // runs 240 times per second
+}));
+```
+
+### `render_frame()`
+
+Fires every rendered frame. The interval varies with the player's FPS settings. Use this for visual-only effects where exact timing doesn't matter.
+
+```js
+on(render_frame(), trigger_function(() => {
+  // runs at the player's current FPS
+}));
+```
+
+<Note>
+  Prefer `frame()` for gameplay logic (counters, movement, collision responses) and `render_frame()` for purely cosmetic effects. The control-flow equivalents `frame_loop()` and `render_frame_loop()` provide the same distinction with an easier stop mechanism — see the [Control Flow guide](/guides/control-flow).
+</Note>
+
+---
+
+## Custom Event Trigger
+
+### `event(ev, extra_id?, extra_id2?)`
+
+Wraps GD's Event trigger, which lets you fire named events from elsewhere in the level and listen to them here.
+
+```js
+// Define a custom event identifier
+const MY_EVENT = 1;
+
+// Listen for it
+on(event(MY_EVENT), trigger_function(() => {
+  // fired whenever the event trigger with id 1 activates
+}));
+```
+
+<ParamField path="ev" type="any">
+  The event identifier or event object to listen to.
+</ParamField>
+
+<ParamField path="extra_id" type="number">
+  Optional extra ID 1 for the Event trigger.
+</ParamField>
+
+<ParamField path="extra_id2" type="number">
+  Optional extra ID 2 for the Event trigger.
+</ParamField>
+
+---
+
+## Gamescene Input Controls
+
+`gamescene()` returns a `Gamescene` object that abstracts the in-game button inputs, making it easy to bind logic to the jump/action buttons without dealing with raw touch coordinates.
+
+```js
+const gs = gamescene();
+
+on(gs.button_a(), trigger_function(() => {
+  // player pressed jump / button A
+}));
+
+on(gs.button_b(), trigger_function(() => {
+  // player pressed the secondary button (B)
+}));
+
+on(gs.button_a_end(), trigger_function(() => {
+  // player released button A
+}));
+
+on(gs.button_b_end(), trigger_function(() => {
+  // player released button B
+}));
+```
+
+The `Gamescene` interface:
+
+| Property / Method | Type | Description |
+|---|---|---|
+| `button_a()` | `GJsEvent` | Button A (jump) pressed. |
+| `button_b()` | `GJsEvent` | Button B pressed. |
+| `button_a_end()` | `GJsEvent` | Button A released. |
+| `button_b_end()` | `GJsEvent` | Button B released. |
+| `hidden_group` | `$group` | A group that is hidden by the gamescene context. |
+
+---
+
+## Examples
+
+### Touch to Spawn a Group
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile', options: { info: true } });
+
+const flash_group = unknown_g();
+
+on(touch(), trigger_function(() => {
+  flash_group.call();
+}));
+```
+
+### Collision-based Logic
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const platform = block(1);
+const player_block = block(2);
+const hp = counter(3);
+
+// Damage the player when they hit a spike
+on(collision(player_block, platform), trigger_function(() => {
+  hp.subtract(1);
+  hp.if_is(EQUAL_TO, 0, trigger_function(() => {
+    // game over
+  }));
+}));
+```
+
+### X-Position Sequence Trigger
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const boss_group = group(5);
+
+// Start boss fight when player reaches x=1200
+on(x_position(1200), trigger_function(() => {
+  boss_group.call();
+}));
+```
+
+### Frame Loop vs. Frame Event
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const tick_count = counter(0);
+
+// Option 1: use the frame() event
+on(frame(), trigger_function(() => {
+  tick_count.add(1);
+}));
+
+// Option 2: use frame_loop from control-flow (easier to stop)
+const loop = frame_loop(trigger_function(() => {
+  tick_count.add(1);
+}));
+
+// stop the loop after 5 seconds
+call_with_delay(5, trigger_function(() => {
+  loop.stop();
+}));
+```
+
+<CardGroup cols={2}>
+  <Card title="Control Flow" icon="arrows-repeat" href="/guides/control-flow">
+    `frame_loop`, `for_loop`, and `sequence` for structured timing.
+  </Card>
+  <Card title="Counters" icon="calculator" href="/guides/counters-and-conditions">
+    Track game state with item-backed counters.
+  </Card>
+  <Card title="Events API" icon="code" href="/api/events">
+    Full API reference for all event functions.
+  </Card>
+  <Card title="Groups & Colors" icon="layer-group" href="/concepts/groups-colors-blocks">
+    How groups, colors, and blocks map to GD IDs.
+  </Card>
+</CardGroup>

@@ -1,0 +1,193 @@
+{
+  "projectType": "sdk-library",
+  "projectName": "G.js",
+  "projectDescription": "A JavaScript library for programmatically creating Geometry Dash levels using a SPWN-inspired syntax.",
+  "theme": "luma",
+  "primaryColor": "#6C4AE6",
+  "lightColor": "#8B6FF0",
+  "darkColor": "#4A2FC4",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/objects-and-triggers",
+              "concepts/groups-colors-blocks",
+              "concepts/trigger-functions-contexts",
+              "concepts/export-modes"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/counters-and-conditions",
+              "guides/events",
+              "guides/control-flow",
+              "guides/camera-and-visual",
+              "guides/particles-and-shaders",
+              "guides/keyframes",
+              "guides/level-reader",
+              "guides/safe-mode"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Core",
+            "pages": [
+              "api/dollar",
+              "api/object-trigger",
+              "api/group",
+              "api/color",
+              "api/block"
+            ]
+          },
+          {
+            "group": "Functions",
+            "pages": [
+              "api/control-flow",
+              "api/events",
+              "api/counters",
+              "api/items",
+              "api/general-purpose",
+              "api/shaders",
+              "api/keyframes"
+            ]
+          },
+          {
+            "group": "Constants & Properties",
+            "pages": [
+              "api/constants",
+              "api/obj-props"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "SPWN-like syntax for creating Geometry Dash levels in JavaScript",
+    "Trigger functions and context management for level logic",
+    "Counter and item system with arithmetic, comparison, and timer support",
+    "Event system (touch, collision, death, x-position, count, frame)",
+    "Full camera control (offset, static, zoom, rotate, edge, mode)",
+    "Color channels with HSV, blending, and pulse effects",
+    "Group operations (move, rotate, follow, scale, alpha, lock to player)",
+    "Particle systems with custom properties",
+    "GD 2.2 shader effects (sepia, hue shift, grayscale, pixelate, chromatic, glitch, bulge)",
+    "Keyframe animation system",
+    "Level reader for reading and modifying existing GD levels",
+    "Multiple export modes: levelstring, savefile, live_editor, gmd",
+    "Safe mode import to avoid polluting global scope",
+    "Remappable trigger functions for ID-based reuse"
+  ],
+  "publicApiSurface": [
+    "$.exportConfig(conf: ExportConfig)",
+    "$.add(...objects)",
+    "$.trigger_fn_context()",
+    "object(dict: Dictionary): GJsObject",
+    "trigger(dict: Dictionary): GJsObject",
+    "trigger_function(cb): TriggerFunctionGroup",
+    "blocking_trigger_fn(func): TriggerFunctionGroup",
+    "group(id): $group",
+    "color(id): $color",
+    "block(id): $block",
+    "unknown_g(): $group",
+    "unknown_c(): $color",
+    "unknown_b(): $block",
+    "wait(time: number)",
+    "range(start, end, step?): number[]",
+    "extract(dict)",
+    "ignore_context_change(fn)",
+    "counter(num?, use_id?, persistent?, is_timer?, bits?): Counter",
+    "float_counter(val?, use_id?, persistent?): FloatCounter",
+    "timer(start_seconds, end_seconds?, ...): Counter",
+    "on(event: GJsEvent, callback)",
+    "touch(dual_side?): GJsEvent",
+    "touch_end(dual_side?): GJsEvent",
+    "collision(a, b, P1?, P2?): GJsEvent",
+    "collision_exit(a, b, P1?, P2?): GJsEvent",
+    "death(): GJsEvent",
+    "count(it, hits, multi?): GJsEvent",
+    "x_position(position): GJsEvent",
+    "frame(): GJsEvent",
+    "render_frame(): GJsEvent",
+    "event(ev, extra_id?, extra_id2?): GJsEvent",
+    "gamescene(): Gamescene",
+    "spawn_trigger(group, time?): GJsObject",
+    "call_with_delay(time, func)",
+    "for_loop(range, fn, delay?)",
+    "frame_loop(tfn): TriggerFunctionGroup",
+    "frames(frames_count)",
+    "render_frame_loop(fn): TriggerFunctionGroup",
+    "render_frames(frames_count)",
+    "sequence(sequence_arr, mode?, min_int?, reset?)",
+    "remappable(fn)",
+    "while_loop(r, triggerFunction, del?)",
+    "equal_to(count_obj, other)",
+    "less_than(count_obj, other)",
+    "greater_than(count_obj, other)",
+    "compare(c1, op, c2, truei, falsei)",
+    "item_edit(item1, item2, target, ...)",
+    "item_comp(item_1, item_2, type_1, type_2, compare_op, ...)",
+    "move_trigger(group, x, y): GJsObject",
+    "color_trigger(channel, r, g, b, ...): GJsObject",
+    "toggle_on_trigger(group_id): GJsObject",
+    "toggle_off_trigger(group_id): GJsObject",
+    "camera_offset(x, y, duration?, easing?)",
+    "camera_static(gr, duration?, ...)",
+    "camera_zoom(zoom_am, duration?, easing?)",
+    "camera_mode(free_mode?, ...)",
+    "camera_rotate(degrees, move_time?, ...)",
+    "camera_edge(id, edge)",
+    "song(song_id, loop?, preload?, channel?, ...): Song",
+    "teleport(g, no_effects)",
+    "timewarp(val)",
+    "gradient(col, col2, bl, br, tl, tr, ...): GJsObject",
+    "random(gr1, gr2, chance)",
+    "advanced_random(...chances)",
+    "gravity(grav, p1?, p2?, pt?)",
+    "options(): OptionsTrigger",
+    "end(instant_end?, no_effects?, no_sfx?, ...)",
+    "player_control(p1?, p2?, ...)",
+    "particle_system(props, ...): GJsObject",
+    "spawn_particle(particle_group, pos_group?, ...)",
+    "hide_player()",
+    "sepia(strength, duration?): GJsObject",
+    "hue_shift(shift, duration?): GJsObject",
+    "grayscale(strength, duration?): GJsObject",
+    "pixelate(strength, duration?): GJsObject",
+    "chromatic(strength, duration?): GJsObject",
+    "glitch(strength, duration?): GJsObject",
+    "bulge(strength, duration?): GJsObject",
+    "split_screen(strength, duration?): GJsObject",
+    "shader_layers(layers): GJsObject",
+    "keyframe_system()",
+    "LevelReader(level_name, filename?, reencrypt?)",
+    "SingleLevelReader(filename)",
+    "levelstring(string)",
+    "hsv(hue, sat, bright, sat_checked?, bright_checked?): string",
+    "speed(x): number",
+    "rgb(r, g, b): number[]",
+    "rgba(r, g, b, a): number[]",
+    "reverse()",
+    "obj_props",
+    "obj_ids",
+    "animations",
+    "Context"
+  ]
+}

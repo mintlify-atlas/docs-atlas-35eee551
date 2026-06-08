@@ -1,0 +1,153 @@
+---
+title: "keyframe_system() — G.js API Reference"
+sidebarTitle: "Keyframes"
+description: "API reference for the G.js keyframe_system function, which creates keyframe and animate trigger objects for group animation sequences."
+---
+
+`keyframe_system` is a factory that returns two paired builder functions — `keyframe` and `animate` — for creating GD keyframe animation triggers. Each `keyframe` defines a pose for an object at a point in time; `animate` drives a target group through an ordered sequence of those poses.
+
+For a narrative walkthrough see [Keyframes](/guides/keyframes).
+
+---
+
+## keyframe\_system
+
+Initializes a keyframe system and returns a `{ keyframe, animate }` pair. Both builders use the same internal keyframe list, so they must be used together.
+
+```js
+import keyframe_system from 'geometry-dash-gjs/keyframe_system';
+// or, if using the barrel export:
+import { keyframe_system } from 'geometry-dash-gjs';
+
+const { keyframe, animate } = keyframe_system();
+```
+
+**Returns** `{ keyframe, animate }` where both members are builder functions described below.
+
+---
+
+## keyframe
+
+Creates a single keyframe trigger that defines object pose at a given point in the animation sequence. Must have `.add()` called to place it in the level.
+
+```js
+const { keyframe, animate } = keyframe_system();
+
+// x, y, rotation, scale_x, scale_y, duration, easing
+keyframe(0, 0, 0, 1, 1).add();          // initial pose
+keyframe(200, 100, 90, 1.5, 1.5, 1).add(); // move & rotate over 1 s
+keyframe(400, 0, 0, 1, 1, 0.5, EASE_IN_OUT).add(); // ease back
+```
+
+<ParamField path="x" type="number" required>
+  Target X position of the object at this keyframe.
+</ParamField>
+
+<ParamField path="y" type="number" required>
+  Target Y position of the object at this keyframe.
+</ParamField>
+
+<ParamField path="rotation" type="number" required>
+  Target rotation in degrees.
+</ParamField>
+
+<ParamField path="scale_x" type="number" required>
+  Target X scale factor.
+</ParamField>
+
+<ParamField path="scale_y" type="number" required>
+  Target Y scale factor.
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Seconds to transition from the previous keyframe to this one.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Easing function for the transition. Use an easing constant — see the [Easing Constants](#easing-constants) table below.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+## animate
+
+Creates an animate trigger that drives a target group through the keyframes defined in this keyframe system.
+
+```js
+const { keyframe, animate } = keyframe_system();
+
+keyframe(0, 0, 0, 1, 1).add();
+keyframe(300, 200, 180, 2, 2, 2, EASE_OUT).add();
+
+animate(group(5), /* keyframes list */, 3, EASE_IN_OUT).add();
+```
+
+<ParamField path="target" type="any" required>
+  Group ID of the object(s) to animate.
+</ParamField>
+
+<ParamField path="keyframes" type="any" required>
+  The keyframes list associated with this animation. Typically the ordered array collected from calls to `keyframe(...)`.
+</ParamField>
+
+<ParamField path="duration" type="number" default="0">
+  Total animation duration override in seconds. When `0`, individual keyframe durations are used.
+</ParamField>
+
+<ParamField path="easing" type="number" default="NONE">
+  Global easing override for the entire animation.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()`.
+
+---
+
+## Easing Constants
+
+Import easing constants from `geometry-dash-gjs`. They are also documented in full in the [Constants](/api/constants) reference.
+
+| Constant | Value | Description |
+|---|---|---|
+| `NONE` | `0` | No easing (linear) |
+| `EASE_IN_OUT` | `1` | Ease in and out |
+| `EASE_IN` | `2` | Ease in only |
+| `EASE_OUT` | `3` | Ease out only |
+| `ELASTIC_IN_OUT` | `4` | Elastic ease in and out |
+| `ELASTIC_IN` | `5` | Elastic ease in |
+| `ELASTIC_OUT` | `6` | Elastic ease out |
+| `BOUNCE_IN_OUT` | `7` | Bounce ease in and out |
+| `BOUNCE_IN` | `8` | Bounce ease in |
+| `BOUNCE_OUT` | `9` | Bounce ease out |
+| `EXPONENTIAL_IN_OUT` | `10` | Exponential ease in and out |
+| `EXPONENTIAL_IN` | `11` | Exponential ease in |
+| `EXPONENTIAL_OUT` | `12` | Exponential ease out |
+| `SINE_IN_OUT` | `13` | Sine ease in and out |
+| `SINE_IN` | `14` | Sine ease in |
+| `SINE_OUT` | `15` | Sine ease out |
+| `BACK_IN_OUT` | `16` | Back ease in and out |
+| `BACK_IN` | `17` | Back ease in |
+| `BACK_OUT` | `18` | Back ease out |
+
+---
+
+## Full Example
+
+```js
+import { keyframe_system, group, EASE_IN_OUT, BOUNCE_OUT } from 'geometry-dash-gjs';
+
+const { keyframe, animate } = keyframe_system();
+
+// Define three poses
+const kf1 = keyframe(0,   0,   0,   1,   1).add();
+const kf2 = keyframe(200, 150, 90,  1.5, 1.5, 1,   EASE_IN_OUT).add();
+const kf3 = keyframe(400, 0,   360, 1,   1,   0.8, BOUNCE_OUT).add();
+
+// Animate group 3 through the sequence
+animate(group(3), [kf1, kf2, kf3]).add();
+```
+
+<Note>
+  Both `keyframe(...)` and `animate(...)` return `GJsObject` instances. You must call `.add()` on each one individually for them to appear in the exported level.
+</Note>

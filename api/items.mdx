@@ -1,0 +1,285 @@
+---
+title: "Item Edit and Compare Functions — G.js API Reference"
+sidebarTitle: "Items"
+description: "API reference for G.js item_edit, item_comp, and compare functions for low-level GD item trigger manipulation with type and operator constants."
+---
+
+The item functions provide direct access to GD's **Item Edit** and **Item Compare** triggers. While counters handle most arithmetic at a higher level, these functions let you compose advanced item expressions with full control over types, operators, and modifiers. Item IDs for counters can be retrieved from `counter.item`.
+
+For background context on counters see [Counters and Conditions](/guides/counters-and-conditions).
+
+---
+
+## Constants Reference
+
+These constants are exported from `geometry-dash-gjs` and used throughout the item API.
+
+### Item Type Constants
+
+| Constant | Value | Description |
+|---|---|---|
+| `ITEM` | `1` | Standard item (pickup, counter) |
+| `TIMER` | `2` | Timer item |
+| `POINTS` | `3` | Points/score item |
+| `TIME` | `4` | Level time |
+| `ATTEMPT` | `5` | Attempt number |
+
+### Assignment Operator Constants (`assign_op`)
+
+| Constant | Value | Operation |
+|---|---|---|
+| `EQ` | `0` | `target = expression` |
+| `ADD` | `1` | `target += expression` |
+| `SUB` | `2` | `target -= expression` |
+| `MUL` | `3` | `target *= expression` |
+| `DIV` | `4` | `target /= expression` |
+
+### Comparison Operator Constants (`compare_op`)
+
+| Constant | Value | Condition |
+|---|---|---|
+| `GREATER` | `1` | `item1 > item2` |
+| `GREATER_OR_EQ` | `2` | `item1 >= item2` |
+| `LESS` | `3` | `item1 < item2` |
+| `LESS_OR_EQ` | `4` | `item1 <= item2` |
+| `NOT_EQ` | `5` | `item1 ≠ item2` |
+
+### Abs/Neg Constants (`absn1`, `absn2`)
+
+| Constant | Value | Effect |
+|---|---|---|
+| `ABS` | `1` | Take absolute value |
+| `NEG` | `2` | Negate the value |
+
+### Round/Floor/Ceil Constants (`rfc1`, `rfc2`)
+
+| Constant | Value | Effect |
+|---|---|---|
+| `RND` | `1` | Round to nearest integer |
+| `FLR` | `2` | Floor to nearest integer below |
+| `CEI` | `3` | Ceil to nearest integer above |
+
+---
+
+## item\_edit
+
+Low-level implementation of the GD **Item Edit** trigger. Computes an expression from two source items and assigns the result to a target item.
+
+The formula is roughly:
+
+```
+target [assign_op]= (item1 [op1] item2) [op2] mod
+```
+
+with optional abs/neg and rounding applied to each side.
+
+```js
+import {
+  item_edit, counter,
+  ITEM, EQ, ADD, MUL
+} from 'geometry-dash-gjs';
+
+const a = counter(5);
+const b = counter(3);
+const result = counter(0);
+
+// result = a + b
+item_edit(
+  a.item, b.item, result.item,
+  ITEM, ITEM, ITEM,
+  EQ, ADD
+).add();
+```
+
+<ParamField path="item1" type="any" required>
+  Item ID 1. Retrieve from `counter.item`.
+</ParamField>
+
+<ParamField path="item2" type="any" required>
+  Item ID 2. Retrieve from `counter.item`.
+</ParamField>
+
+<ParamField path="target" type="any" required>
+  Target item ID to write the result into.
+</ParamField>
+
+<ParamField path="type1" type="number" default="NONE">
+  Type of item 1. Use `ITEM`, `TIMER`, `POINTS`, `TIME`, or `ATTEMPT`.
+</ParamField>
+
+<ParamField path="type2" type="number" default="NONE">
+  Type of item 2.
+</ParamField>
+
+<ParamField path="targ_type" type="number" default="NONE">
+  Type of the target item.
+</ParamField>
+
+<ParamField path="assign_op" type="number" default="EQ">
+  Assignment operator applied to the target. Use `EQ`, `ADD`, `SUB`, `MUL`, or `DIV`.
+</ParamField>
+
+<ParamField path="op1" type="number" default="ADD">
+  Operator combining item1 and item2. Use `ADD`, `SUB`, `MUL`, or `DIV`.
+</ParamField>
+
+<ParamField path="op2" type="number" default="MUL">
+  Operator combining the intermediate result with `mod`.
+</ParamField>
+
+<ParamField path="mod" type="number" default="1">
+  Scalar modifier applied via `op2` to the entire expression.
+</ParamField>
+
+<ParamField path="absn1" type="number" default="NONE">
+  Apply `ABS` or `NEG` to item1 before the operation.
+</ParamField>
+
+<ParamField path="absn2" type="number" default="NONE">
+  Apply `ABS` or `NEG` to item2 before the operation.
+</ParamField>
+
+<ParamField path="rfc1" type="number" default="NONE">
+  Apply `RND`, `FLR`, or `CEI` to item1.
+</ParamField>
+
+<ParamField path="rfc2" type="number" default="NONE">
+  Apply `RND`, `FLR`, or `CEI` to item2.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()` to place the trigger in the level.
+
+<Note>
+  You must call `.add()` on the returned object for the trigger to be included in the exported level.
+</Note>
+
+---
+
+## item\_comp
+
+Low-level implementation of the GD **Item Compare** trigger. Compares two items and calls one of two groups depending on the result.
+
+```js
+import {
+  item_comp, counter, group,
+  ITEM, GREATER
+} from 'geometry-dash-gjs';
+
+const a = counter(10);
+const b = counter(5);
+
+// If a > b, call group(1), otherwise call group(2)
+item_comp(
+  a.item, b.item,
+  ITEM, ITEM,
+  GREATER,
+  group(1), group(2)
+).add();
+```
+
+<ParamField path="item_1" type="any" required>
+  First item ID.
+</ParamField>
+
+<ParamField path="item_2" type="any" required>
+  Second item ID.
+</ParamField>
+
+<ParamField path="type_1" type="number" required>
+  Type of item 1. Use `ITEM`, `TIMER`, `POINTS`, `TIME`, or `ATTEMPT`.
+</ParamField>
+
+<ParamField path="type_2" type="number" required>
+  Type of item 2.
+</ParamField>
+
+<ParamField path="compare_op" type="number" required>
+  Comparison operator. Use `GREATER`, `GREATER_OR_EQ`, `LESS`, `LESS_OR_EQ`, or `NOT_EQ`.
+</ParamField>
+
+<ParamField path="truei" type="$group" default="group(0)">
+  Group to call when the comparison is `true`.
+</ParamField>
+
+<ParamField path="falsei" type="$group" default="group(0)">
+  Group to call when the comparison is `false`.
+</ParamField>
+
+<ParamField path="mod_1" type="number" default="1">
+  Modifier for item 1 applied via `op_1`.
+</ParamField>
+
+<ParamField path="mod_2" type="number" default="1">
+  Modifier for item 2 applied via `op_2`.
+</ParamField>
+
+<ParamField path="tol" type="number" default="0">
+  Tolerance offset applied to the result.
+</ParamField>
+
+<ParamField path="op_1" type="number" default="MUL">
+  Operator for `mod_1`. Use `ADD`, `SUB`, `MUL`, or `DIV`.
+</ParamField>
+
+<ParamField path="op_2" type="number" default="MUL">
+  Operator for `mod_2`.
+</ParamField>
+
+<ParamField path="absneg_1" type="number" default="NONE">
+  Apply `ABS` or `NEG` to item 1.
+</ParamField>
+
+<ParamField path="absneg_2" type="number" default="NONE">
+  Apply `ABS` or `NEG` to item 2.
+</ParamField>
+
+<ParamField path="rfc_1" type="number" default="NONE">
+  Apply `RND`, `FLR`, or `CEI` to item 1.
+</ParamField>
+
+<ParamField path="rfc_2" type="number" default="NONE">
+  Apply `RND`, `FLR`, or `CEI` to item 2.
+</ParamField>
+
+**Returns** `GJsObject` — call `.add()` to place the trigger in the level.
+
+---
+
+## compare
+
+Higher-level helper that compares two counters and calls the appropriate group without requiring manual type annotations.
+
+```js
+import { compare, counter, group, GREATER } from 'geometry-dash-gjs';
+
+const a = counter(10);
+const b = counter(3);
+
+compare(a, GREATER, b, group(1), group(2));
+// If a > b → group(1) is called
+// Otherwise → group(2) is called
+```
+
+<ParamField path="c1" type="any" required>
+  First counter or item to compare.
+</ParamField>
+
+<ParamField path="op" type="number" required>
+  Comparison operator. Use `GREATER`, `GREATER_OR_EQ`, `LESS`, `LESS_OR_EQ`, or `NOT_EQ`.
+</ParamField>
+
+<ParamField path="c2" type="any" required>
+  Second counter or item to compare.
+</ParamField>
+
+<ParamField path="truei" type="any" required>
+  Group to call when the comparison is true.
+</ParamField>
+
+<ParamField path="falsei" type="any" required>
+  Group to call when the comparison is false.
+</ParamField>
+
+<Tip>
+  `compare` is a convenience wrapper around `item_comp`. Use `item_comp` directly when you need fine-grained control over modifiers, tolerances, or abs/neg/rounding flags.
+</Tip>

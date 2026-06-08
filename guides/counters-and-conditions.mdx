@@ -1,0 +1,366 @@
+---
+title: "Counters, Timers, and Conditions in G.js"
+sidebarTitle: "Counters"
+description: "Use G.js counters to track in-game values, perform arithmetic, compare values, run while loops, and trigger actions when conditions are met."
+---
+
+Counters are one of G.js's most powerful abstractions. They wrap Geometry Dash's item system — a set of integer variables that the game engine tracks at runtime — and give you a JavaScript-friendly API for reading, writing, and reacting to those values. Every arithmetic operation, comparison, and loop you perform with a counter compiles down to GD's item triggers, so the logic runs entirely inside the game with no external JavaScript needed at play-time.
+
+## Creating a Counter
+
+Use the `counter()` function to allocate a new in-game item variable:
+
+```js
+const score = counter(0);           // starts at 0
+const lives = counter(3);           // starts at 3
+const flag  = counter(true);        // boolean (1 or 0)
+const saved = counter(0, false, true); // persistent between attempts
+```
+
+<ParamField path="num" type="number | boolean" default="0">
+  Initial value of the counter. Booleans are converted to `1` or `0`.
+</ParamField>
+
+<ParamField path="use_id" type="boolean" default="false">
+  When `true`, treats `num` as an existing item ID to reuse rather than allocating a fresh one.
+</ParamField>
+
+<ParamField path="persistent" type="boolean" default="false">
+  When `true`, the counter retains its value across attempts (deaths and restarts).
+</ParamField>
+
+<ParamField path="is_timer" type="boolean" default="false">
+  When `true`, the counter behaves as a GD timer rather than a plain item.
+</ParamField>
+
+<ParamField path="bits" type="number">
+  Specifies the bit-width of the counter. Useful for memory-efficient item storage.
+</ParamField>
+
+## Arithmetic Methods
+
+Every `Counter` exposes chainable methods that emit the appropriate item-edit triggers when called inside a trigger function context.
+
+| Method | Description |
+|---|---|
+| `add(amount)` | Adds `amount` to the counter. |
+| `subtract(amount)` | Subtracts `amount` from the counter. |
+| `multiply(amount)` | Multiplies the counter by `amount`. |
+| `divide(amount)` | Divides the counter by `amount`. |
+| `set(amount)` | Sets the counter to an exact value. |
+
+`amount` can be a plain number **or** another `Counter`, letting you compose item-edit chains.
+
+```js
+const hp = counter(100);
+
+trigger_function(() => {
+  hp.subtract(10);   // take 10 damage
+  hp.multiply(2);    // double current HP
+  hp.set(100);       // reset to full
+});
+```
+
+### Additional Arithmetic
+
+| Method | Description |
+|---|---|
+| `abs()` | Replaces the counter value with its absolute value. |
+| `neg()` | Negates the counter value. |
+| `mod(b)` | Computes counter mod `b` (number or Counter). |
+| `reset()` | Resets the counter to zero. |
+
+## Copying and Cloning
+
+| Method | Description |
+|---|---|
+| `add_to(item)` | Adds this counter's value into `item`. |
+| `copy_to(item)` | Copies (overwrites) this counter's value into `item`. |
+| `clone()` | Returns a new counter that is a copy of this one. |
+| `subtract_from(b)` | Subtracts this counter from counter `b`. |
+
+## Display and Object Conversion
+
+```js
+score.display(15, 45); // creates an item-display object at (15, 45)
+
+const obj = score.to_obj(); // returns a GJsObject you can chain .with() on
+obj.with(obj_props.X, 30).add();
+```
+
+<ParamField path="display(x, y)" type="void">
+  Places a GD item-display object at the given coordinates. The display updates in real-time as the counter changes.
+</ParamField>
+
+<ParamField path="to_obj()" type="GJsObject">
+  Returns the underlying `GJsObject` so you can attach additional properties with `.with()` and then `.add()` it.
+</ParamField>
+
+## Conditional Branching with `if_is`
+
+`if_is` fires a trigger function whenever the counter satisfies a comparison against a constant:
+
+```js
+const lives = counter(3);
+
+lives.if_is(EQUAL_TO, 0, trigger_function(() => {
+  // game over logic here
+}));
+```
+
+<ParamField path="comparison" type="number">
+  One of the three comparison constants: `EQUAL_TO` (0), `LARGER_THAN` (1), or `SMALLER_THAN` (2).
+</ParamField>
+
+<ParamField path="other" type="number">
+  The constant to compare against.
+</ParamField>
+
+<ParamField path="trig_func" type="TriggerFunctionGroup">
+  The trigger function to call when the condition is true.
+</ParamField>
+
+### Comparison Constants
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `EQUAL_TO` | `0` | Counter equals `other` |
+| `LARGER_THAN` | `1` | Counter is greater than `other` |
+| `SMALLER_THAN` | `2` | Counter is less than `other` |
+
+## SPWN-style Constant Ranges with `to_const`
+
+`to_const` maps a range of possible counter values to JavaScript-time code, letting you generate different trigger logic for each value:
+
+```js
+const level_id = counter(1);
+
+level_id.to_const(range(1, 4), (val) => {
+  // this runs at script time for each value 1, 2, 3, 4
+  // val is the concrete number for that branch
+  group(val).call();
+});
+```
+
+<Warning>
+  `to_const` executes your callback at **build time** for each value in the range. It does **not** run arbitrary JS at play-time; it pre-generates a trigger branch for every possible value.
+</Warning>
+
+## Floating-Point Counters
+
+For fractional values, use `float_counter`:
+
+```js
+const speed_multiplier = float_counter(1.5);
+```
+
+`FloatCounter` extends `Counter` with three additional rounding methods:
+
+| Method | Description |
+|---|---|
+| `round()` | Rounds the value to the nearest integer. |
+| `floor()` | Floors the value to the largest integer ≤ value. |
+| `ceil()` | Ceils the value to the smallest integer ≥ value. |
+
+<Note>
+  `float_counter` accepts the same `val`, `use_id`, and `persistent` parameters as `counter()` but does not expose the `is_timer` or `bits` options.
+</Note>
+
+## Timers
+
+The `timer()` function creates a special counter that counts time in seconds rather than arbitrary units:
+
+```js
+const t = timer(0, 30, on_finish); // counts from 0 to 30s, calls on_finish when done
+```
+
+<ParamField path="start_seconds" type="number">
+  The value (in seconds) at which the timer starts.
+</ParamField>
+
+<ParamField path="end_seconds" type="number" default="0">
+  The value at which the timer stops (if `stop` is `true`).
+</ParamField>
+
+<ParamField path="target_id" type="$group" default="group(0)">
+  Group to call when the timer reaches `end_seconds`.
+</ParamField>
+
+<ParamField path="backwards" type="boolean" default="false">
+  When `true`, the timer counts down instead of up.
+</ParamField>
+
+<ParamField path="seconds_only" type="boolean" default="false">
+  When `true`, only whole seconds are counted.
+</ParamField>
+
+<ParamField path="stop" type="boolean" default="true">
+  When `true`, the timer halts at `end_seconds`.
+</ParamField>
+
+<ParamField path="time_mod" type="number" default="1">
+  Multiplier applied to the timer's tick rate. Cannot be used together with `backwards`.
+</ParamField>
+
+<ParamField path="ignore_timewarp" type="boolean" default="false">
+  When `true`, the timer is immune to timewarp triggers.
+</ParamField>
+
+<ParamField path="no_override" type="boolean" default="false">
+  When `true`, another timer trigger cannot override this timer.
+</ParamField>
+
+The returned `Counter` also exposes `start()`, `stop()`, `set_start(x)`, and `set_end(x)` for controlling the timer at runtime.
+
+## While Loops
+
+G.js supports runtime while-loops using condition helpers and the `while_loop` function from the control-flow module.
+
+### Condition Helpers
+
+These functions build a condition descriptor that `while_loop` understands:
+
+```js
+less_than(count, other)     // count < other
+equal_to(count, other)      // count === other
+greater_than(count, other)  // count > other
+```
+
+Each returns an object `{ count, comparison, other }`.
+
+### `while_loop(r, triggerFunction, del?)`
+
+Keeps spawning `triggerFunction` as long as the condition `r` holds:
+
+```js
+const i = counter(0);
+
+while_loop(less_than(i, 10), trigger_function(() => {
+  i.add(1);
+  // loop body here
+}));
+```
+
+<ParamField path="r" type="object">
+  A condition object returned by `less_than`, `equal_to`, or `greater_than`.
+</ParamField>
+
+<ParamField path="triggerFunction" type="TriggerFunctionGroup">
+  The trigger function to repeat while the condition is true.
+</ParamField>
+
+<ParamField path="del" type="number">
+  Optional delay (seconds) between loop iterations.
+</ParamField>
+
+## Item Compare with `compare`
+
+For comparing two counters against each other (rather than a counter against a constant), use `compare`:
+
+```js
+compare(score, GREATER, high_score, new_record_fn, no_record_fn);
+```
+
+<ParamField path="c1" type="Counter">
+  First counter to compare.
+</ParamField>
+
+<ParamField path="op" type="number">
+  Comparison operator. Use constants from `constants.d.ts`: `EQ` (0), `GREATER` (1), `GREATER_OR_EQ` (2), `LESS` (3), `LESS_OR_EQ` (4), `NOT_EQ` (5).
+</ParamField>
+
+<ParamField path="c2" type="Counter">
+  Second counter to compare.
+</ParamField>
+
+<ParamField path="truei" type="TriggerFunctionGroup">
+  Group to call if the comparison is true.
+</ParamField>
+
+<ParamField path="falsei" type="TriggerFunctionGroup">
+  Group to call if the comparison is false.
+</ParamField>
+
+## Full Examples
+
+### Basic Counter Arithmetic
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile', options: { info: true } });
+
+const score = counter(0);
+const multiplier = counter(2);
+
+// on touch: add 10 * multiplier to score
+on(touch(), trigger_function(() => {
+  const bonus = multiplier.clone();
+  bonus.multiply(10);
+  score.add_to(bonus); // score += multiplier * 10 (conceptually)
+  bonus.reset();
+}));
+
+// show the score in-level
+score.display(15, 45);
+```
+
+### While Loop Countdown
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const countdown = counter(10);
+
+while_loop(greater_than(countdown, 0), trigger_function(() => {
+  countdown.subtract(1);
+}));
+```
+
+### `if_is` Branching
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const hp = counter(5);
+
+const game_over = trigger_function(() => {
+  // show game-over UI, stop level, etc.
+});
+
+hp.if_is(EQUAL_TO, 0, game_over);
+```
+
+### `to_const` Range Dispatch
+
+```js
+import '@g-js-api/g.js';
+
+await $.exportConfig({ type: 'savefile' });
+
+const phase = counter(1);
+
+// At build time, generates branches for phase = 1, 2, 3
+phase.to_const(range(1, 3), (val) => {
+  group(val * 10).call(); // calls group 10, 20, or 30 at runtime
+});
+```
+
+<CardGroup cols={2}>
+  <Card title="Control Flow" icon="arrows-repeat" href="/guides/control-flow">
+    Learn `while_loop`, `for_loop`, and `frame_loop` for repeating trigger sequences.
+  </Card>
+  <Card title="Events" icon="bolt" href="/guides/events">
+    Combine counters with event triggers for reactive level logic.
+  </Card>
+  <Card title="Items API" icon="code" href="/api/items">
+    Low-level `item_edit` and `item_comp` trigger wrappers.
+  </Card>
+  <Card title="Constants" icon="list" href="/api/constants">
+    Full list of comparison and operator constants.
+  </Card>
+</CardGroup>
